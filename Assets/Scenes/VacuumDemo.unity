@@ -7540,7 +7540,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87752a4bfb7260c4787147ed055a0cb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Hedgewitch.Audio.Hooks::Hedgewitch.Audio.Hooks.EnemyAudio
-  profile: {fileID: 11400000, guid: fc8f7ed7689d9c74782cf27ec735e8a2, type: 2}
+  profile: {fileID: 11400000, guid: 35f349913f7730f4a8f6c4f1b65aab86, type: 2}
   strideLength: 1.1
 --- !u!1 &1864410358
 GameObject:

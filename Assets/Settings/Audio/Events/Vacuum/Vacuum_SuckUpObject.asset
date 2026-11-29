@@ -13,11 +13,12 @@ MonoBehaviour:
   m_Name: Vacuum_SuckUpObject
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
   eventName: 
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 97eacdefb3229c24daecc3776448ba5b, type: 3}
   output: {fileID: 2120864182475350172, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
-  volume: 1
+  volume: 0.213
   volumeVariation: 0.1
-  pitchOffset: 0
+  pitchOffset: 10.1
   pitchVariation: 2
   spatialBlend: 1
   minDistance: 2

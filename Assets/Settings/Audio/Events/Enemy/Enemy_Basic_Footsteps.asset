@@ -12,13 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72b778e83c6e1ad45aba8e955294b715, type: 3}
   m_Name: Enemy_Basic_Footsteps
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
-  eventName: 
-  clips: []
+  eventName: ClerkWalk
+  clips:
+  - {fileID: 8300000, guid: 764bd096983985a49b7ab2f19096bebb, type: 3}
+  - {fileID: 8300000, guid: 0280d11acb7621d4c8a8a5e5d8055c5e, type: 3}
   output: {fileID: 6166831066798427719, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 1
   volumeVariation: 0.15
-  pitchOffset: 0
-  pitchVariation: 1
+  pitchOffset: -10.9
+  pitchVariation: 2
   spatialBlend: 1
   minDistance: 2
   maxDistance: 30

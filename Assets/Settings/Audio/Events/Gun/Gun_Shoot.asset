@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
   eventName: MusketShoot
   clips:
-  - {fileID: 8300000, guid: a443eb356e5e5e6488d2eb30481d7895, type: 3}
+  - {fileID: 8300000, guid: 4023e5c30991f3c43a2447eea4c53a35, type: 3}
   output: {fileID: 2120864182475350172, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 1
-  volumeVariation: 0.15
+  volumeVariation: 0.2
   pitchOffset: 0
   pitchVariation: 9.47
   spatialBlend: 1

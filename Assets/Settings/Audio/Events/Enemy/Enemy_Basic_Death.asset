@@ -12,13 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72b778e83c6e1ad45aba8e955294b715, type: 3}
   m_Name: Enemy_Basic_Death
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
-  eventName: 
-  clips: []
+  eventName: ClerkDie
+  clips:
+  - {fileID: 8300000, guid: 77b0156ab872028468ae90aafd0c6be7, type: 3}
   output: {fileID: 6166831066798427719, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 1
   volumeVariation: 0
-  pitchOffset: 0
-  pitchVariation: 1
+  pitchOffset: -4
+  pitchVariation: 2.4
   spatialBlend: 1
   minDistance: 2
   maxDistance: 30
