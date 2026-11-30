@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72b778e83c6e1ad45aba8e955294b715, type: 3}
   m_Name: Music_LevelFight
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
-  eventName: 
-  clips: []
+  eventName: MoorFight
+  clips:
+  - {fileID: 8300000, guid: d6f45ed28404ee044b5fe88005cc9957, type: 3}
   output: {fileID: -2211280461910039449, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
-  volume: 1
+  volume: 0.4
   volumeVariation: 0
   pitchOffset: 0
   pitchVariation: 0
