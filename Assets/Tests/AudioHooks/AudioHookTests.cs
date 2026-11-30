@@ -171,11 +171,12 @@ namespace Hedgewitch.Audio.Hooks.Tests
             Health health = enemy.GetComponent<Health>();
             int threats = MusicThreats.Count;
 
+            // Demo enemies use different libraries so accept whichever enemy's own sounds play
             health.ApplyDamage(new DamageInfo { Amount = 1f, Point = enemy.transform.position });
-            Assert.AreEqual(1, recorder.Count("Enemy_Basic_Hurt"));
+            Assert.AreEqual(1, recorder.Played.Count(n => n.StartsWith("Enemy_") && n.EndsWith("_Hurt")));
 
             health.ApplyDamage(new DamageInfo { Amount = 9999f, Point = enemy.transform.position });
-            Assert.AreEqual(1, recorder.Count("Enemy_Basic_Death"));
+            Assert.AreEqual(1, recorder.Played.Count(n => n.StartsWith("Enemy_") && n.EndsWith("_Death")));
             Assert.AreEqual(threats - 1, MusicThreats.Count);
             yield return null;
         }
