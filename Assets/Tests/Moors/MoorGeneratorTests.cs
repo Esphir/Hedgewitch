@@ -12,20 +12,20 @@ namespace Hedgewitch.Moors.Tests
     public class MoorGeneratorTests
     {
         private const string DatabasePath = "Assets/Settings/Moors/MoorChunkDatabase.asset";
-        private const string BoundaryPath = "Assets/Prefabs/Moors/MoorBoundary.prefab";
+        private const string MountainsPath = "Assets/Settings/Moors/MoorMountains.asset";
         private readonly List<Object> spawned = new List<Object>();
         private ChunkDatabase database;
-        private GameObject boundary;
+        private MountainProfile mountains;
 
         [SetUp]
         public void SetUp()
         {
 #if UNITY_EDITOR
             database = UnityEditor.AssetDatabase.LoadAssetAtPath<ChunkDatabase>(DatabasePath);
-            boundary = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(BoundaryPath);
+            mountains = UnityEditor.AssetDatabase.LoadAssetAtPath<MountainProfile>(MountainsPath);
 #endif
             Assert.IsNotNull(database, "run Tools > Hedgewitch > Moors > Build Moor Chunks");
-            Assert.IsNotNull(boundary);
+            Assert.IsNotNull(mountains);
 
             GameObject view = new GameObject("Test Camera");
             spawned.Add(view);
@@ -54,7 +54,7 @@ namespace Hedgewitch.Moors.Tests
             spawned.Add(host);
             MoorGenerator generator = host.AddComponent<MoorGenerator>();
 #if UNITY_EDITOR
-            generator.EditorConfigure(database, boundary, 5, 5, 40f, false);
+            generator.EditorConfigure(database, mountains, 5, 5, 40f, false);
             generator.EditorSetMarkers(start, scatter ?? new Transform[0]);
 #endif
             host.SetActive(true);
@@ -226,7 +226,46 @@ namespace Hedgewitch.Moors.Tests
         }
 
         [UnityTest]
-        public IEnumerator BanksStopThePlayerLeavingAnyEdge()
+        public IEnumerator MountainsHideUnderTheMoorAndRiseFromItsEdgeWithNoGap()
+        {
+            MoorGenerator generator = MakeGenerator(31);
+            yield return null;
+
+            Terrain terrain = generator.Mountains;
+            Assert.IsNotNull(terrain, "the generator should raise terrain mountains");
+
+            float half = generator.Width * 20f;
+            Assert.Less(terrain.SampleHeight(new Vector3(0f, 0f, 0f)) + terrain.transform.position.y, -3f, "terrain must sit well below the moor so it never shows through hollows");
+
+            float worstGap = 0f;
+            for (float along = -half + 2f; along < half; along += 4f)
+            {
+                foreach (Vector3 edge in new[] { new Vector3(half, 0f, along), new Vector3(-half, 0f, along), new Vector3(along, 0f, half), new Vector3(along, 0f, -half) })
+                {
+                    float height = terrain.SampleHeight(edge) + terrain.transform.position.y;
+                    worstGap = Mathf.Max(worstGap, Mathf.Abs(height));
+                }
+            }
+
+            Assert.Less(worstGap, 0.05f, "the terrain should meet the moor edge at height zero all the way round");
+
+            // Just outside the edge the ground is solid and only slightly raised
+            Vector3 outside = new Vector3(half + 0.3f, 0f, 3f);
+            Assert.IsTrue(Physics.Raycast(outside + Vector3.up * 20f, Vector3.down, out RaycastHit hit, 40f, ~0, QueryTriggerInteraction.Ignore), "hole just outside the moor edge");
+            Assert.Less(hit.point.y, 1f);
+
+            float peak = 0f;
+            for (float d = 20f; d < 120f; d += 5f)
+            {
+                peak = Mathf.Max(peak, terrain.SampleHeight(new Vector3(half + d, 0f, 0f)) + terrain.transform.position.y);
+                peak = Mathf.Max(peak, terrain.SampleHeight(new Vector3(0f, 0f, -half - d)) + terrain.transform.position.y);
+            }
+
+            Assert.Greater(peak, 25f, "there should be real mountains beyond the moor");
+        }
+
+        [UnityTest]
+        public IEnumerator WallsStopThePlayerLeavingAnyEdge()
         {
             MoorGenerator generator = MakeGenerator(5);
             yield return null;
@@ -240,7 +279,7 @@ namespace Hedgewitch.Moors.Tests
                     Vector3 side = Vector3.Cross(Vector3.up, outward);
                     Vector3 from = outward * edge + side * along + Vector3.up * 1.5f;
                     Assert.IsTrue(Physics.Raycast(from, outward, out RaycastHit hit, 10f, ~0, QueryTriggerInteraction.Ignore), $"gap in the boundary at {from} heading {outward}");
-                    StringAssert.StartsWith("Bank", hit.collider.name, $"something other than a bank stopped the ray at {from}");
+                    StringAssert.StartsWith("Moor Wall", hit.collider.name, $"something other than a boundary wall stopped the ray at {from}");
                 }
 
                 // Corners too

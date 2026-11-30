@@ -17,8 +17,8 @@ namespace Hedgewitch.Moors
         [Header("Data")]
         [SerializeField] private ChunkDatabase database;
 
-        [Tooltip("Bank placed along every outside edge so the player cannot walk off the moor. Built as a 40 m long segment.")]
-        [SerializeField] private GameObject boundaryPrefab;
+        [Tooltip("Terrain mountains built around the moor. Leave empty for invisible walls only.")]
+        [SerializeField] private MountainProfile mountains;
 
         [Header("Grid")]
         [Min(1)] [SerializeField] private int width = 5;
@@ -26,9 +26,6 @@ namespace Hedgewitch.Moors
 
         [Tooltip("Must match the Size on every chunk prefab.")]
         [Min(1f)] [SerializeField] private float chunkSize = 40f;
-
-        [Tooltip("How far outside the grid edge the boundary banks sit.")]
-        [SerializeField] private float boundaryOffset = 3f;
 
         [Header("Rules")]
         [Tooltip("Fewest grid steps between the start chunk and the exit chunk.")]
@@ -85,13 +82,15 @@ namespace Hedgewitch.Moors
 
         public Transform GeneratedRoot => generatedRoot;
 
+        public Terrain Mountains { get; private set; }
+
         public event Action<MoorGenerator> Generated;
 
 #if UNITY_EDITOR
-        public void EditorConfigure(ChunkDatabase chunks, GameObject boundary, int gridWidth, int gridDepth, float size, bool runOnAwake)
+        public void EditorConfigure(ChunkDatabase chunks, MountainProfile mountainProfile, int gridWidth, int gridDepth, float size, bool runOnAwake)
         {
             database = chunks;
-            boundaryPrefab = boundary;
+            mountains = mountainProfile;
             width = gridWidth;
             depth = gridDepth;
             chunkSize = size;
@@ -185,6 +184,7 @@ namespace Hedgewitch.Moors
             }
 
             MoveMarkers();
+            KeepPreviewOutOfScene();
             Debug.Log($"[Moor] Seed {layoutSeed}: {width}x{depth} chunks, start {StartCell}, exit {EndCell} ({GridDistance(StartCell, EndCell)} steps apart).", this);
             Generated?.Invoke(this);
         }
@@ -209,6 +209,7 @@ namespace Hedgewitch.Moors
 
             generatedRoot = null;
             grid = null;
+            Mountains = null;
             if (surface != null)
             {
                 surface.RemoveData();
@@ -341,39 +342,59 @@ namespace Hedgewitch.Moors
             Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right
         };
 
-        // One segment per outside edge of each border chunk and segments overlap at the corners
+        // Invisible walls just past every edge with terrain mountains rising behind them
         private void BuildBoundary()
         {
-            if (boundaryPrefab == null)
+            Transform parent = new GameObject("Boundary").transform;
+            parent.SetParent(generatedRoot, false);
+
+            float halfX = width * chunkSize * 0.5f;
+            float halfZ = depth * chunkSize * 0.5f;
+            float wallHeight = mountains != null ? mountains.wallHeight : 30f;
+            const float thickness = 4f;
+            const float gap = 0.5f;
+            float spanX = halfX * 2f + (thickness + gap) * 2f;
+            float spanZ = halfZ * 2f + (thickness + gap) * 2f;
+            float pushX = halfX + gap + thickness * 0.5f;
+            float pushZ = halfZ + gap + thickness * 0.5f;
+
+            AddWall(parent, "Moor Wall North", new Vector3(0f, 0f, pushZ), new Vector3(spanX, wallHeight, thickness));
+            AddWall(parent, "Moor Wall South", new Vector3(0f, 0f, -pushZ), new Vector3(spanX, wallHeight, thickness));
+            AddWall(parent, "Moor Wall East", new Vector3(pushX, 0f, 0f), new Vector3(thickness, wallHeight, spanZ));
+            AddWall(parent, "Moor Wall West", new Vector3(-pushX, 0f, 0f), new Vector3(thickness, wallHeight, spanZ));
+
+            if (mountains != null)
+            {
+                if (Quaternion.Angle(transform.rotation, Quaternion.identity) > 0.1f)
+                {
+                    Debug.LogWarning("[Moor] Terrain cannot rotate, so the mountains only line up when the generator is not rotated.", this);
+                }
+
+                Mountains = MoorMountains.Build(parent, transform.position, halfX, halfZ, mountains, LastSeed);
+            }
+        }
+
+        private void AddWall(Transform parent, string wallName, Vector3 localCentre, Vector3 size)
+        {
+            GameObject wall = new GameObject(wallName);
+            wall.transform.SetParent(parent, false);
+            wall.transform.localPosition = localCentre + Vector3.up * (size.y * 0.5f - 1f);
+            wall.AddComponent<BoxCollider>().size = size;
+            wall.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+        }
+
+        // An editor preview is never saved into the scene because play always builds a fresh moor
+        private void KeepPreviewOutOfScene()
+        {
+            if (Application.isPlaying || generatedRoot == null)
             {
                 return;
             }
 
-            Transform parent = new GameObject("Boundary").transform;
-            parent.SetParent(generatedRoot, false);
-            float push = chunkSize * 0.5f + boundaryOffset;
-
-            for (int x = 0; x < width; x++)
+            foreach (Transform child in generatedRoot.GetComponentsInChildren<Transform>(true))
             {
-                AddBank(parent, new Vector2Int(x, 0), Vector3.back, push);
-                AddBank(parent, new Vector2Int(x, depth - 1), Vector3.forward, push);
+                child.gameObject.hideFlags |= HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
             }
-
-            for (int y = 0; y < depth; y++)
-            {
-                AddBank(parent, new Vector2Int(0, y), Vector3.left, push);
-                AddBank(parent, new Vector2Int(width - 1, y), Vector3.right, push);
-            }
-        }
-
-        private void AddBank(Transform parent, Vector2Int cell, Vector3 outward, float push)
-        {
-            Vector3 worldOut = transform.TransformDirection(outward);
-            Vector3 position = CellCentre(cell) + worldOut * push;
-
-            // The segment's forward faces back into the moor
-            GameObject bank = Instantiate(boundaryPrefab, position, Quaternion.LookRotation(-worldOut, Vector3.up), parent);
-            bank.name = $"Bank {cell.x},{cell.y} {outward}";
         }
 
         private void BakeNavMesh()

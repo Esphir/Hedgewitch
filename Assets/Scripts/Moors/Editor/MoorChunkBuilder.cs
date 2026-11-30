@@ -1,4 +1,4 @@
-// Builds the eight greybox moor chunk prefabs the boundary bank and the chunk database and is safe to rerun
+// Builds the eight greybox moor chunk prefabs the mountain look and the chunk database and is safe to rerun
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -10,7 +10,9 @@ namespace Hedgewitch.Moors.EditorTools
     {
         public const string Folder = "Assets/Prefabs/Moors";
         public const string ChunkFolder = Folder + "/Chunks";
-        public const string BoundaryPath = Folder + "/MoorBoundary.prefab";
+        public const string MountainProfilePath = "Assets/Settings/Moors/MoorMountains.asset";
+        private const string TerrainFolder = Folder + "/Terrain";
+        private const string RoofMeshPath = Folder + "/Meshes/MoorRoofPrism.asset";
         public const string DatabasePath = "Assets/Settings/Moors/MoorChunkDatabase.asset";
         private const string MeshFolder = Folder + "/Meshes";
         private const string MaterialFolder = Folder + "/Materials";
@@ -70,7 +72,7 @@ namespace Hedgewitch.Moors.EditorTools
         {
             if (!Application.isBatchMode && !EditorUtility.DisplayDialog(
                     "Rebuild moor chunks",
-                    "This overwrites the eight moor chunk prefabs and the boundary bank with fresh builds. Any edits made to them are lost.",
+                    "This overwrites the eight moor chunk prefabs with fresh builds. Any edits made to them are lost.",
                     "Rebuild", "Cancel"))
             {
                 return;
@@ -84,6 +86,7 @@ namespace Hedgewitch.Moors.EditorTools
             EnsureFolder(ChunkFolder);
             EnsureFolder(MeshFolder);
             EnsureFolder(MaterialFolder);
+            EnsureFolder(TerrainFolder);
             EnsureFolder("Assets/Settings/Moors");
             Materials materials = EnsureMaterials();
 
@@ -101,10 +104,7 @@ namespace Hedgewitch.Moors.EditorTools
                 entries.Add(new ChunkDatabase.Entry { prefab = prefab, weight = spec.Weight, maxPerLevel = spec.Max });
             }
 
-            if (overwrite || AssetDatabase.LoadAssetAtPath<GameObject>(BoundaryPath) == null)
-            {
-                BuildBoundary(materials);
-            }
+            EnsureMountainProfile();
 
             ChunkDatabase database = AssetDatabase.LoadAssetAtPath<ChunkDatabase>(DatabasePath);
             if (database == null)
@@ -335,7 +335,14 @@ namespace Hedgewitch.Moors.EditorTools
             Transform cottage = Group(root, "Cottage");
             Vector3 home = OnGround(s, -6f, 6f);
             Part(PrimitiveType.Cube, "Walls", cottage, home + Vector3.up * 1.4f, Vector3.zero, new Vector3(6f, 3f, 4f), m.StoneWall, true);
-            Part(PrimitiveType.Cube, "Roof", cottage, home + Vector3.up * 3.3f, new Vector3(0f, 0f, 45f), new Vector3(3.3f, 3.3f, 4.4f), m.Thatch, false);
+            // Gable roof with the ridge along the long side and a little overhang
+            GameObject roof = new GameObject("Roof");
+            roof.transform.SetParent(cottage, false);
+            roof.transform.localPosition = home + Vector3.up * 2.9f;
+            roof.transform.localScale = new Vector3(6.6f, 2.2f, 4.8f);
+            roof.AddComponent<MeshFilter>().sharedMesh = EnsureRoofMesh();
+            roof.AddComponent<MeshRenderer>().sharedMaterial = m.Thatch;
+            roof.isStatic = true;
             Part(PrimitiveType.Cube, "Door", cottage, home + new Vector3(0f, 1f, -2.02f), Vector3.zero, new Vector3(1f, 1.9f, 0.05f), m.Wood, false);
 
             Transform fire = Group(root, "Campfire");
@@ -354,8 +361,6 @@ namespace Hedgewitch.Moors.EditorTools
             Transform spawn = new GameObject(MoorChunk.PlayerSpawnName).transform;
             spawn.SetParent(root.parent, false);
             spawn.localPosition = OnGround(s, 3f, -6f) + Vector3.up * 1.05f;
-
-            Heather(root, s, m, r, 12, 2f);
             Rocks(root, s, m, r, 3);
         }
 
@@ -386,14 +391,11 @@ namespace Hedgewitch.Moors.EditorTools
             trigger.isTrigger = true;
             trigger.radius = 2.5f;
             exit.AddComponent<MoorExit>();
-
-            Heather(root, s, m, r, 10, 2f);
         }
 
         private static void DressHeatherFlats(Transform root, Shape s, Materials m, Random r)
         {
-            Heather(root, s, m, r, 45, 1.5f);
-            Rocks(root, s, m, r, 4);
+            Rocks(root, s, m, r, 7);
         }
 
         private static void DressTor(Transform root, Shape s, Materials m, Random r)
@@ -416,7 +418,6 @@ namespace Hedgewitch.Moors.EditorTools
             }
 
             Rocks(root, s, m, r, 14);
-            Heather(root, s, m, r, 18, 3f);
         }
 
         private static void DressStream(Transform root, Shape s, Materials m, Random r)
@@ -460,8 +461,6 @@ namespace Hedgewitch.Moors.EditorTools
                 Vector2 spot = ford + over * Mathf.Lerp(-2.1f, 2.1f, i / 3f);
                 Part(PrimitiveType.Cylinder, "Stone", steps, new Vector3(spot.x, -0.6f, spot.y), Vector3.zero, new Vector3(0.8f, 0.25f, 0.8f), m.Granite, true);
             }
-
-            Heather(root, s, m, r, 16, 3f, (x, z) => s.Height(x, z) > -0.3f);
             Rocks(root, s, m, r, 4);
         }
 
@@ -493,8 +492,6 @@ namespace Hedgewitch.Moors.EditorTools
                 Part(PrimitiveType.Cylinder, "Reed", reeds, OnGround(s, x, z) + Vector3.up * (height * 0.5f), new Vector3(Range(r, -8f, 8f), 0f, Range(r, -8f, 8f)),
                     new Vector3(0.06f, height * 0.5f, 0.06f), m.Reed, false);
             }
-
-            Heather(root, s, m, r, 14, 3f, (x, z) => Vector2.Distance(new Vector2(x, z), new Vector2(2f, 2f)) > 7f);
         }
 
         private static void DressWallField(Transform root, Shape s, Materials m, Random r)
@@ -529,8 +526,6 @@ namespace Hedgewitch.Moors.EditorTools
                         new Vector3(0f, angle + Range(r, -2f, 2f), 0f), new Vector3(0.75f, height, length / blocks + 0.05f), m.StoneWall, true);
                 }
             }
-
-            Heather(root, s, m, r, 14, 2f);
             Rocks(root, s, m, r, 3);
         }
 
@@ -573,59 +568,10 @@ namespace Hedgewitch.Moors.EditorTools
             }
 
             Part(PrimitiveType.Cube, "Fallen Block", ruin, floor + new Vector3(2f, 0.2f, -3f), new Vector3(10f, 30f, 6f), new Vector3(1.4f, 0.7f, 1f), m.StoneWall, true);
-
-            Heather(root, s, m, r, 22, 2.5f, (x, z) => s.Height(x, z) > -0.4f);
             Rocks(root, s, m, r, 3);
         }
 
-        // Boundary bank 48 m long so neighbouring segments overlap at the corners
-        private static void BuildBoundary(Materials m)
-        {
-            GameObject root = new GameObject("MoorBoundary");
-            BoxCollider wall = root.AddComponent<BoxCollider>();
-            wall.center = new Vector3(0f, 6f, 0f);
-            wall.size = new Vector3(48f, 14f, 4f);
-
-            for (int i = 0; i < 4; i++)
-            {
-                float x = -18f + i * 12f;
-                Part(PrimitiveType.Sphere, "Bank", root.transform, new Vector3(x, 0f, -1.5f), new Vector3(0f, i * 23f, 0f), new Vector3(16f, 8f, 9f), m.Bank, false);
-            }
-
-            Part(PrimitiveType.Cube, "Outer Ground", root.transform, new Vector3(0f, -0.4f, -24f), Vector3.zero, new Vector3(48f, 0.8f, 44f), m.Bank, false);
-
-            Random r = new Random(77);
-            for (int i = 0; i < 4; i++)
-            {
-                float size = Range(r, 1.2f, 2.4f);
-                Part(PrimitiveType.Cube, "Boulder", root.transform, new Vector3(Range(r, -20f, 20f), size * 0.3f, Range(r, 1f, 2.5f)),
-                    new Vector3(Range(r, 0f, 40f), Range(r, 0f, 90f), Range(r, 0f, 40f)), Vector3.one * size, m.Granite, false);
-            }
-
-            PrefabUtility.SaveAsPrefabAsset(root, BoundaryPath);
-            Object.DestroyImmediate(root);
-        }
-
         // Helpers
-
-        private static void Heather(Transform root, Shape s, Materials m, Random r, int count, float clearOfCentre, System.Func<float, float, bool> allowed = null)
-        {
-            Transform group = Group(root, "Heather");
-            for (int i = 0; i < count; i++)
-            {
-                float x = Range(r, -Inner, Inner);
-                float z = Range(r, -Inner, Inner);
-                if (new Vector2(x, z).magnitude < clearOfCentre || (allowed != null && !allowed(x, z)))
-                {
-                    continue;
-                }
-
-                float width = Range(r, 1.2f, 2.6f);
-                float height = Range(r, 0.45f, 0.9f);
-                Part(PrimitiveType.Sphere, "Clump", group, OnGround(s, x, z) + Vector3.up * (height * 0.25f), new Vector3(0f, Range(r, 0f, 360f), 0f),
-                    new Vector3(width, height, width * Range(r, 0.7f, 1f)), r.NextDouble() < 0.7 ? m.Heather : m.HeatherDry, false);
-            }
-        }
 
         private static void Rocks(Transform root, Shape s, Materials m, Random r, int count)
         {
@@ -678,11 +624,128 @@ namespace Hedgewitch.Moors.EditorTools
             return transform;
         }
 
+        // Unit triangular prism with its ridge along x and flat shaded faces
+        private static Mesh EnsureRoofMesh()
+        {
+            Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(RoofMeshPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            Vector3 frontLeft = new Vector3(-0.5f, 0f, -0.5f);
+            Vector3 frontRight = new Vector3(0.5f, 0f, -0.5f);
+            Vector3 backLeft = new Vector3(-0.5f, 0f, 0.5f);
+            Vector3 backRight = new Vector3(0.5f, 0f, 0.5f);
+            Vector3 ridgeLeft = new Vector3(-0.5f, 1f, 0f);
+            Vector3 ridgeRight = new Vector3(0.5f, 1f, 0f);
+
+            List<Vector3> vertices = new List<Vector3>();
+            List<int> triangles = new List<int>();
+
+            void Face(params Vector3[] corners)
+            {
+                int first = vertices.Count;
+                vertices.AddRange(corners);
+                for (int i = 1; i < corners.Length - 1; i++)
+                {
+                    triangles.Add(first);
+                    triangles.Add(first + i);
+                    triangles.Add(first + i + 1);
+                }
+            }
+
+            Face(frontLeft, ridgeLeft, ridgeRight, frontRight);
+            Face(backRight, ridgeRight, ridgeLeft, backLeft);
+            Face(backLeft, ridgeLeft, frontLeft);
+            Face(frontRight, ridgeRight, backRight);
+            Face(frontLeft, frontRight, backRight, backLeft);
+
+            Mesh mesh = new Mesh { name = "MoorRoofPrism", vertices = vertices.ToArray(), triangles = triangles.ToArray() };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, RoofMeshPath);
+            return mesh;
+        }
+
+        // Terrain layers material and the profile the generator reads to raise the mountains
+        private static void EnsureMountainProfile()
+        {
+            MountainProfile profile = AssetDatabase.LoadAssetAtPath<MountainProfile>(MountainProfilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<MountainProfile>();
+                AssetDatabase.CreateAsset(profile, MountainProfilePath);
+            }
+
+            if (profile.grass == null)
+            {
+                profile.grass = EnsureLayer("MoorTerrainGrass", new Color(0.42f, 0.46f, 0.27f), new Color(0.36f, 0.42f, 0.22f));
+            }
+
+            if (profile.heath == null)
+            {
+                profile.heath = EnsureLayer("MoorTerrainHeath", new Color(0.4f, 0.32f, 0.27f), new Color(0.45f, 0.3f, 0.36f));
+            }
+
+            if (profile.rock == null)
+            {
+                profile.rock = EnsureLayer("MoorTerrainRock", new Color(0.5f, 0.5f, 0.48f), new Color(0.4f, 0.4f, 0.4f));
+            }
+
+            if (profile.terrainMaterial == null)
+            {
+                string path = $"{TerrainFolder}/MoorTerrain.mat";
+                Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                Shader shader = Shader.Find("Universal Render Pipeline/Terrain/Lit");
+                if (material == null && shader != null)
+                {
+                    material = new Material(shader) { name = "MoorTerrain" };
+                    AssetDatabase.CreateAsset(material, path);
+                }
+
+                profile.terrainMaterial = material;
+            }
+
+            EditorUtility.SetDirty(profile);
+        }
+
+        // A small mottled texture so the layer is not one flat colour
+        private static TerrainLayer EnsureLayer(string name, Color a, Color b)
+        {
+            string layerPath = $"{TerrainFolder}/{name}.terrainlayer";
+            TerrainLayer layer = AssetDatabase.LoadAssetAtPath<TerrainLayer>(layerPath);
+            if (layer != null)
+            {
+                return layer;
+            }
+
+            const int size = 64;
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = name + "Texture", wrapMode = TextureWrapMode.Repeat };
+            Random noise = new Random(name.Length * 7919);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float t = Mathf.PerlinNoise(x * 0.15f, y * 0.15f) * 0.7f + (float)noise.NextDouble() * 0.3f;
+                    // Terrain reads alpha as smoothness so keep it low for matte ground
+                    Color colour = Color.Lerp(a, b, t);
+                    colour.a = 0.06f;
+                    texture.SetPixel(x, y, colour);
+                }
+            }
+
+            texture.Apply();
+            AssetDatabase.CreateAsset(texture, $"{TerrainFolder}/{name}Texture.asset");
+
+            layer = new TerrainLayer { name = name, diffuseTexture = texture, tileSize = new Vector2(6f, 6f) };
+            AssetDatabase.CreateAsset(layer, layerPath);
+            return layer;
+        }
+
         private class Materials
         {
             public Material Grass;
-            public Material Heather;
-            public Material HeatherDry;
             public Material Granite;
             public Material Water;
             public Material Peat;
@@ -692,7 +755,6 @@ namespace Hedgewitch.Moors.EditorTools
             public Material Thatch;
             public Material Fire;
             public Material ExitGlow;
-            public Material Bank;
         }
 
         private static Materials EnsureMaterials()
@@ -700,8 +762,6 @@ namespace Hedgewitch.Moors.EditorTools
             return new Materials
             {
                 Grass = Lit("MoorGrass", new Color(0.42f, 0.46f, 0.27f), 0.1f),
-                Heather = Lit("MoorHeather", new Color(0.45f, 0.27f, 0.42f), 0.05f),
-                HeatherDry = Lit("MoorHeatherDry", new Color(0.46f, 0.36f, 0.24f), 0.05f),
                 Granite = Lit("MoorGranite", new Color(0.52f, 0.52f, 0.5f), 0.2f),
                 Water = Lit("MoorWater", new Color(0.2f, 0.32f, 0.4f), 0.92f),
                 Peat = Lit("MoorPeat", new Color(0.2f, 0.15f, 0.1f), 0.35f),
@@ -710,8 +770,7 @@ namespace Hedgewitch.Moors.EditorTools
                 Wood = Lit("MoorWood", new Color(0.33f, 0.22f, 0.13f), 0.2f),
                 Thatch = Lit("MoorThatch", new Color(0.62f, 0.52f, 0.3f), 0.05f),
                 Fire = Lit("MoorFire", new Color(1f, 0.55f, 0.15f), 0f, new Color(2.5f, 1.1f, 0.3f)),
-                ExitGlow = Lit("MoorExitGlow", new Color(0.95f, 0.9f, 0.6f), 0f, new Color(1.6f, 1.4f, 0.7f)),
-                Bank = Lit("MoorBank", new Color(0.36f, 0.38f, 0.24f), 0.05f)
+                ExitGlow = Lit("MoorExitGlow", new Color(0.95f, 0.9f, 0.6f), 0f, new Color(1.6f, 1.4f, 0.7f))
             };
         }
 

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55c9a0eac32790c4ba7455894cae4193, type: 3}
+  m_Name: MoorMountains
+  m_EditorClassIdentifier: Hedgewitch.Moors::Hedgewitch.Moors.MountainProfile
+  margin: 100
+  peakHeight: 70
+  footWidth: 8
+  footHeight: 2.5
+  riseDistance: 70
+  noiseScale: 0.012
+  ridgeScale: 0.03
+  sunkenDepth: 6
+  terrainMaterial: {fileID: 2100000, guid: 3bb32fec75e8e8941a62ab195def582f, type: 2}
+  grass: {fileID: 8574412962073106934, guid: 6104174bcfa8c624eafd8f30cc4aff5d, type: 2}
+  heath: {fileID: 8574412962073106934, guid: 3e08f85b96c26c94e8e6b1362e10a72c, type: 2}
+  rock: {fileID: 8574412962073106934, guid: 4634a7dfe61dbf948994d25d83964921, type: 2}
+  rockSlope: 30
+  wallHeight: 30

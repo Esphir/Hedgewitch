@@ -28,7 +28,7 @@ namespace Hedgewitch.Moors.EditorTools
         public static void BuildScene()
         {
             ChunkDatabase database = MoorChunkBuilder.Build(false);
-            GameObject boundary = AssetDatabase.LoadAssetAtPath<GameObject>(MoorChunkBuilder.BoundaryPath);
+            MountainProfile mountains = AssetDatabase.LoadAssetAtPath<MountainProfile>(MoorChunkBuilder.MountainProfilePath);
             if (AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath).GetComponent<Health>() == null)
             {
                 TestArenaSetup.EnsurePlayerCanTakeDamage();
@@ -63,7 +63,7 @@ namespace Hedgewitch.Moors.EditorTools
 
             GameObject generatorObject = new GameObject("Moor Generator");
             MoorGenerator generator = generatorObject.AddComponent<MoorGenerator>();
-            generator.EditorConfigure(database, boundary, 5, 5, MoorChunkBuilder.Size, true);
+            generator.EditorConfigure(database, mountains, 5, 5, MoorChunkBuilder.Size, true);
             generator.EditorSetMarkers(start, scatter);
             EditorUtility.SetDirty(generator);
 
