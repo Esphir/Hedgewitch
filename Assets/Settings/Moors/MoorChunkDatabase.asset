@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43e264fcf929f154180f280fdbb026b3, type: 3}
+  m_Name: MoorChunkDatabase
+  m_EditorClassIdentifier: Hedgewitch.Moors::Hedgewitch.Moors.ChunkDatabase
+  chunks:
+  - prefab: {fileID: 5092651166122313618, guid: a711bc4e654ffaf4e90f9f1aa01424bc, type: 3}
+    weight: 1
+    maxPerLevel: 0
+  - prefab: {fileID: 2374227229466367544, guid: 72584c89453521b4b93bd8bb502d5fcc, type: 3}
+    weight: 1
+    maxPerLevel: 0
+  - prefab: {fileID: 5765082038222340459, guid: 54caa7df0927236438e6b070049f1a87, type: 3}
+    weight: 1.5
+    maxPerLevel: 0
+  - prefab: {fileID: 7948172808303962882, guid: aa37e5d54ddc0654e96b9ef5749ac6d2, type: 3}
+    weight: 1
+    maxPerLevel: 3
+  - prefab: {fileID: 1298613034012637554, guid: 760fe1bf4df2527429b83a2327eea5ea, type: 3}
+    weight: 1
+    maxPerLevel: 4
+  - prefab: {fileID: 2113439129337128181, guid: 37b9e60065fb9f94e931d95889c4f232, type: 3}
+    weight: 1
+    maxPerLevel: 3
+  - prefab: {fileID: 630471136993453640, guid: a0c03a1f5ac8381498ec161c79ca2169, type: 3}
+    weight: 1
+    maxPerLevel: 0
+  - prefab: {fileID: 7584110445762525268, guid: e02428c6392dee24aa0abbdf1cea5af4, type: 3}
+    weight: 1
+    maxPerLevel: 2
