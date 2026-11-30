@@ -36,6 +36,29 @@ namespace Hedgewitch.Moors.EditorTools
 
         public static MoorMountainRing Bake()
         {
+            float side = GridSize * MoorChunkBuilder.Size;
+            return Bake(side, side, PrefabPath, TerrainDataPath);
+        }
+
+        // Mountains for another moor size go in their own files so the sculpted 5 by 5 ring is never replaced
+        public static MoorMountainRing EnsureForSize(float width, float depth)
+        {
+            float side = GridSize * MoorChunkBuilder.Size;
+            if (Mathf.Approximately(width, side) && Mathf.Approximately(depth, side))
+            {
+                return Ensure();
+            }
+
+            string label = $"{width:F0}x{depth:F0}";
+            string prefabPath = $"{MoorChunkBuilder.Folder}/MoorMountains{label}.prefab";
+            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            return existing != null
+                ? existing.GetComponent<MoorMountainRing>()
+                : Bake(width, depth, prefabPath, $"{MoorChunkBuilder.Folder}/Terrain/MoorMountains{label}Terrain.asset");
+        }
+
+        private static MoorMountainRing Bake(float width, float depth, string prefabPath, string terrainDataPath)
+        {
             MountainProfile profile = AssetDatabase.LoadAssetAtPath<MountainProfile>(MoorChunkBuilder.MountainProfilePath);
             if (profile == null)
             {
@@ -43,21 +66,20 @@ namespace Hedgewitch.Moors.EditorTools
                 profile = AssetDatabase.LoadAssetAtPath<MountainProfile>(MoorChunkBuilder.MountainProfilePath);
             }
 
-            float side = GridSize * MoorChunkBuilder.Size;
             GameObject root = new GameObject("MoorMountains");
             try
             {
-                Terrain terrain = MoorMountains.Build(root.transform, Vector3.zero, side * 0.5f, side * 0.5f, profile, BakeSeed);
+                Terrain terrain = MoorMountains.Build(root.transform, Vector3.zero, width * 0.5f, depth * 0.5f, profile, BakeSeed);
                 terrain.gameObject.name = "Terrain";
-                root.AddComponent<MoorMountainRing>().EditorSetMoorSize(new Vector2(side, side));
+                root.AddComponent<MoorMountainRing>().EditorSetMoorSize(new Vector2(width, depth));
 
                 // Terrain data lives in its own asset so the terrain tools can edit it
-                AssetDatabase.DeleteAsset(TerrainDataPath);
-                AssetDatabase.CreateAsset(terrain.terrainData, TerrainDataPath);
+                AssetDatabase.DeleteAsset(terrainDataPath);
+                AssetDatabase.CreateAsset(terrain.terrainData, terrainDataPath);
 
-                GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+                GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                 AssetDatabase.SaveAssets();
-                Debug.Log($"[Moor] Baked mountains around a {side}x{side} m moor into {PrefabPath}.");
+                Debug.Log($"[Moor] Baked mountains around a {width}x{depth} m moor into {prefabPath}.");
                 return saved.GetComponent<MoorMountainRing>();
             }
             finally
