@@ -458,6 +458,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2315107359276147327}
   - component: {fileID: 2374227229466367544}
+  - component: {fileID: 2475717515983717226}
   m_Layer: 0
   m_Name: MoorEnd
   m_TagString: Untagged
@@ -481,6 +482,7 @@ Transform:
   - {fileID: 7141269339729100333}
   - {fileID: 7525450001805702123}
   - {fileID: 4908386400918621224}
+  - {fileID: 3914582837055211178}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2374227229466367544
@@ -499,6 +501,34 @@ MonoBehaviour:
   size: 40
   seamWidth: 4
   allowRotation: 1
+--- !u!114 &2475717515983717226
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1897585218071711840}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78b07f5d00349c940a2a6982e869eb71, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hedgewitch.Moors::Hedgewitch.Moors.MoorGround
+  hills:
+  - position: {x: 0, y: 0}
+    spread: 10
+    height: 1.4
+  - position: {x: -10, y: 9}
+    spread: 5
+    height: -0.6
+  streamsAndPaths: []
+  water: []
+  peatPatches: []
+  tracks: []
+  groundMaterial: {fileID: 2100000, guid: bcfe4700a7977c543827a82a069ceb12, type: 2}
+  waterMaterial: {fileID: 2100000, guid: 189936d324d53cf4285af8a54a318e39, type: 2}
+  peatMaterial: {fileID: 2100000, guid: 650048f757488a14f85e9678e6ece03d, type: 2}
+  trackMaterial: {fileID: 2100000, guid: 650048f757488a14f85e9678e6ece03d, type: 2}
+  slopeScale: 1
 --- !u!1 &2321717563703080554
 GameObject:
   m_ObjectHideFlags: 0
@@ -1364,6 +1394,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7398114372967013009
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3914582837055211178}
+  m_Layer: 0
+  m_Name: Ground Surfaces
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3914582837055211178
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7398114372967013009}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2315107359276147327}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8692120103191662625
 GameObject:
   m_ObjectHideFlags: 0
