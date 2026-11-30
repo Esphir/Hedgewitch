@@ -69,10 +69,27 @@ namespace Hedgewitch.Moors.Tests
             Assert.Greater(player.transform.position.y, spawn.y - 2f, "the player should stand on the ground, not fall through");
             Assert.IsTrue(NavMesh.SamplePosition(player.transform.position, out _, 3f, NavMesh.AllAreas), "the moor should have a navmesh under the player");
 
+            // Each spawn point sits on its own chunk centre away from the start
             Transform spawnPoints = scene.GetRootGameObjects().First(g => g.name == "Spawn Points").transform;
+            var used = new System.Collections.Generic.HashSet<Vector2Int>();
             foreach (Transform point in spawnPoints)
             {
-                Assert.Greater(point.position.sqrMagnitude, 1f, $"{point.name} should have been moved onto a chunk");
+                Vector2Int cell = new Vector2Int(-1, -1);
+                for (int y = 0; y < generator.Depth; y++)
+                {
+                    for (int x = 0; x < generator.Width; x++)
+                    {
+                        Vector3 centre = generator.CellCentre(new Vector2Int(x, y));
+                        if (new Vector2(point.position.x - centre.x, point.position.z - centre.z).magnitude < 0.01f)
+                        {
+                            cell = new Vector2Int(x, y);
+                        }
+                    }
+                }
+
+                Assert.AreNotEqual(new Vector2Int(-1, -1), cell, $"{point.name} should sit on a chunk centre");
+                Assert.AreNotEqual(generator.StartCell, cell, $"{point.name} should stay off the start chunk");
+                Assert.IsTrue(used.Add(cell), $"{point.name} shares a chunk with another spawn point");
             }
 
             Assert.AreEqual(1, Object.FindObjectsByType<AudioListener>().Count(l => l.enabled), "exactly one listener should be live");

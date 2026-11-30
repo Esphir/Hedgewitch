@@ -29,15 +29,16 @@ namespace Hedgewitch.Audio.Hooks.Tests
 
         public bool AnyLoopPlaying => loopVoices.Any(v => v.Playing);
 
+        // Keyed by asset name because Event Name is free for the audio engineer to rename
         public AudioHandle Play(SoundEvent sound, Vector3? position)
         {
-            Played.Add(sound.EventName);
+            Played.Add(sound.name);
             return new AudioHandle(new FakeVoice { Playing = false }, 1);
         }
 
         public AudioHandle PlayLoop(SoundEvent sound, Transform follow)
         {
-            Loops.Add(sound.EventName);
+            Loops.Add(sound.name);
             FakeVoice voice = new FakeVoice();
             loopVoices.Add(voice);
             return new AudioHandle(voice, 1);
