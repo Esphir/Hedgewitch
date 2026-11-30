@@ -10181,7 +10181,7 @@ MonoBehaviour:
   fallGravityBoost: 18
   groundLayers:
     serializedVersion: 2
-    m_Bits: 8
+    m_Bits: 9
   groundCheckDistance: 0.18
   coyoteTime: 0.12
 --- !u!114 &2021177074526802175
