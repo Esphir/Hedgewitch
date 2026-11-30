@@ -19,7 +19,18 @@ namespace Hedgewitch.Moors.EditorTools
 
         public const float Size = 40f;
         public const float Seam = 4f;
-        private const float Blend = 8f;
+        private const float Blend = 10f;
+
+        // Height over radius for any bump or groove so no slope passes roughly 15 degrees
+        private const float MaxSteepness = 0.3f;
+
+        // No ground triangle in any chunk is steeper than this
+        private const float MaxSlopeDegrees = 15f;
+
+        // Water and decal surfaces float this far above the ground mesh
+        private const float DecalLift = 0.04f;
+
+        private static string building;
         private const int Cells = 40;
 
         // Tall dressing stays inside this so the seam strip is always clear
@@ -127,8 +138,10 @@ namespace Hedgewitch.Moors.EditorTools
         private static void BuildChunk(Spec spec, string path, Materials m, int seed)
         {
             Random rnd = new Random(seed);
+            building = spec.Name;
             Shape shape = new Shape();
             spec.Ground(shape, rnd);
+            shape.FlattenTo(MaxSlopeDegrees);
 
             GameObject root = new GameObject(spec.Name);
             MoorChunk chunk = root.AddComponent<MoorChunk>();
@@ -155,10 +168,50 @@ namespace Hedgewitch.Moors.EditorTools
         {
             private readonly List<(Vector2 centre, float radius, float height)> bumps = new List<(Vector2, float, float)>();
             private readonly List<(Vector2 a, Vector2 b, float width, float depth)> grooves = new List<(Vector2, Vector2, float, float)>();
+            private float scale = 1f;
 
-            public void Bump(float x, float z, float radius, float height) => bumps.Add((new Vector2(x, z), radius, height));
+            // Hills meeting the seam fade can add up so shrink the whole chunk until no ground triangle is too steep
+            public void FlattenTo(float degrees)
+            {
+                while (SteepestTriangle() > degrees && scale > 0.2f)
+                {
+                    scale *= 0.92f;
+                }
+            }
 
-            public void Groove(Vector2 a, Vector2 b, float width, float depth) => grooves.Add((a, b, width, depth));
+            public float SteepestTriangle()
+            {
+                float step = Size / Cells;
+                float steepest = 0f;
+                for (int j = 0; j < Cells; j++)
+                {
+                    for (int i = 0; i < Cells; i++)
+                    {
+                        float x = -Size * 0.5f + i * step;
+                        float z = -Size * 0.5f + j * step;
+                        Vector3 a = new Vector3(x, Height(x, z), z);
+                        Vector3 b = new Vector3(x, Height(x, z + step), z + step);
+                        Vector3 c = new Vector3(x + step, Height(x + step, z + step), z + step);
+                        Vector3 d = new Vector3(x + step, Height(x + step, z), z);
+                        steepest = Mathf.Max(steepest, Vector3.Angle(Vector3.Cross(b - a, c - a), Vector3.up));
+                        steepest = Mathf.Max(steepest, Vector3.Angle(Vector3.Cross(c - a, d - a), Vector3.up));
+                    }
+                }
+
+                return steepest;
+            }
+
+            // Heights are capped against their size so the isometric controller never meets a steep slope
+            public void Bump(float x, float z, float radius, float height)
+            {
+                float limit = radius * MaxSteepness;
+                bumps.Add((new Vector2(x, z), radius, Mathf.Clamp(height, -limit, limit)));
+            }
+
+            public void Groove(Vector2 a, Vector2 b, float width, float depth)
+            {
+                grooves.Add((a, b, width, Mathf.Min(depth, width * MaxSteepness)));
+            }
 
             public void Path(float width, float depth, params Vector2[] points)
             {
@@ -185,7 +238,30 @@ namespace Hedgewitch.Moors.EditorTools
                     cut = Mathf.Max(cut, depth * Mathf.Exp(-(distance * distance) / (width * width)));
                 }
 
-                return (raw - cut) * Mask(x, z);
+                return (raw - cut) * Mask(x, z) * scale;
+            }
+
+            // Height on the actual ground triangles so things laid on top never sink into or float over them
+            public float MeshHeight(float x, float z)
+            {
+                float step = Size / Cells;
+                float gx = Mathf.Clamp((x + Size * 0.5f) / step, 0f, Cells - 0.0001f);
+                float gz = Mathf.Clamp((z + Size * 0.5f) / step, 0f, Cells - 0.0001f);
+                int i = Mathf.FloorToInt(gx);
+                int j = Mathf.FloorToInt(gz);
+                float fx = gx - i;
+                float fz = gz - j;
+                float x0 = -Size * 0.5f + i * step;
+                float z0 = -Size * 0.5f + j * step;
+                float h00 = Height(x0, z0);
+                float h01 = Height(x0, z0 + step);
+                float h10 = Height(x0 + step, z0);
+                float h11 = Height(x0 + step, z0 + step);
+
+                // Same diagonal split as the ground mesh triangles
+                return fz >= fx
+                    ? h00 + fx * (h11 - h01) + fz * (h01 - h00)
+                    : h00 + fx * (h10 - h00) + fz * (h11 - h10);
             }
 
             public static float Mask(float x, float z)
@@ -278,7 +354,7 @@ namespace Hedgewitch.Moors.EditorTools
         {
             for (int i = 0; i < 6; i++)
             {
-                s.Bump(Range(r, -12f, 12f), Range(r, -12f, 12f), Range(r, 4f, 8f), Range(r, -1.5f, 1.8f));
+                s.Bump(Range(r, -12f, 12f), Range(r, -12f, 12f), Range(r, 5f, 9f), Range(r, -1.4f, 1.6f));
             }
         }
 
@@ -290,9 +366,9 @@ namespace Hedgewitch.Moors.EditorTools
 
         private static void TorGround(Shape s, Random r)
         {
-            s.Bump(1f, -1f, 9f, 5f);
-            s.Bump(-9f, 8f, 5f, 1.2f);
-            s.Bump(10f, 10f, 4f, -0.8f);
+            s.Bump(1f, -1f, 12f, 3.5f);
+            s.Bump(-9f, 8f, 6f, 1.2f);
+            s.Bump(10f, 10f, 5f, -0.8f);
         }
 
         private static readonly Vector2[] StreamCourse =
@@ -302,9 +378,9 @@ namespace Hedgewitch.Moors.EditorTools
 
         private static void StreamGround(Shape s, Random r)
         {
-            s.Path(2.2f, 1.2f, StreamCourse);
-            s.Bump(-12f, -10f, 3.5f, -1f);
-            s.Bump(12f, 10f, 3.5f, -1f);
+            s.Path(3.4f, 1f, StreamCourse);
+            s.Bump(-12f, -10f, 4.5f, -1.2f);
+            s.Bump(12f, 10f, 4.5f, -1.2f);
             s.Bump(-8f, 8f, 6f, 1.2f);
             s.Bump(8f, -8f, 6f, 1f);
         }
@@ -323,7 +399,7 @@ namespace Hedgewitch.Moors.EditorTools
 
         private static void SunkenPathGround(Shape s, Random r)
         {
-            s.Path(2.6f, 1.6f, PathCourse);
+            s.Path(3.4f, 1f, PathCourse);
             s.Bump(-6f, 7f, 6f, 0.9f);
             s.Bump(8f, -10f, 5f, 1.1f);
         }
@@ -422,19 +498,8 @@ namespace Hedgewitch.Moors.EditorTools
 
         private static void DressStream(Transform root, Shape s, Materials m, Random r)
         {
-            Transform water = Group(root, "Stream");
-            for (int i = 0; i < StreamCourse.Length - 1; i++)
-            {
-                Vector2 a = StreamCourse[i];
-                Vector2 b = StreamCourse[i + 1];
-                Vector2 mid = (a + b) * 0.5f;
-                float angle = Mathf.Atan2(b.x - a.x, b.y - a.y) * Mathf.Rad2Deg;
-                Part(PrimitiveType.Cube, "Water", water, new Vector3(mid.x, -0.75f, mid.y), new Vector3(0f, angle, 0f),
-                    new Vector3(1.8f, 0.05f, Vector2.Distance(a, b) + 1.5f), m.Water, false);
-            }
-
-            Part(PrimitiveType.Cylinder, "Pool Low", water, new Vector3(-12f, -0.8f, -10f), Vector3.zero, new Vector3(5f, 0.03f, 5f), m.Water, false);
-            Part(PrimitiveType.Cylinder, "Pool High", water, new Vector3(12f, -0.8f, 10f), Vector3.zero, new Vector3(5f, 0.03f, 5f), m.Water, false);
+            const float level = StreamWaterLevel;
+            WaterSurface(Group(root, "Stream"), s, m, level, new Rect(-Inner, -Inner, Inner * 2f, Inner * 2f), "Stream");
 
             // Clapper bridge of granite slabs laid end to end across the stream with posts under the middle
             Transform bridge = Group(root, "Clapper Bridge");
@@ -443,14 +508,16 @@ namespace Hedgewitch.Moors.EditorTools
             for (int i = -1; i <= 1; i++)
             {
                 Vector2 spot = centre + across * (i * 2.9f);
-                float y = Mathf.Max(0.1f, s.Height(spot.x, spot.y) + 0.12f);
+                float y = Mathf.Max(level + 0.45f, s.MeshHeight(spot.x, spot.y) + 0.12f);
                 Part(PrimitiveType.Cube, "Slab", bridge, new Vector3(spot.x, y, spot.y), new Vector3(0f, heading, 0f), new Vector3(1.4f, 0.25f, 3f), m.Granite, true);
             }
 
             for (int side = -1; side <= 1; side += 2)
             {
                 Vector2 spot = centre + across * (side * 1.45f);
-                Part(PrimitiveType.Cube, "Post", bridge, new Vector3(spot.x, -0.5f, spot.y), new Vector3(0f, heading, 0f), new Vector3(1f, 1.1f, 0.6f), m.Granite, true);
+                float bottom = s.MeshHeight(spot.x, spot.y) - 0.2f;
+                float top = level + 0.33f;
+                Part(PrimitiveType.Cube, "Post", bridge, new Vector3(spot.x, (top + bottom) * 0.5f, spot.y), new Vector3(0f, heading, 0f), new Vector3(1f, top - bottom, 0.6f), m.Granite, true);
             }
 
             // Stepping stones across the upper stretch
@@ -459,7 +526,11 @@ namespace Hedgewitch.Moors.EditorTools
             for (int i = 0; i < 4; i++)
             {
                 Vector2 spot = ford + over * Mathf.Lerp(-2.1f, 2.1f, i / 3f);
-                Part(PrimitiveType.Cylinder, "Stone", steps, new Vector3(spot.x, -0.6f, spot.y), Vector3.zero, new Vector3(0.8f, 0.25f, 0.8f), m.Granite, true);
+
+                // Each stone reaches from the stream bed to just above the water
+                float bottom = s.MeshHeight(spot.x, spot.y) - 0.1f;
+                float top = Mathf.Max(level + 0.12f, bottom + 0.3f);
+                Part(PrimitiveType.Cylinder, "Stone", steps, new Vector3(spot.x, (top + bottom) * 0.5f, spot.y), Vector3.zero, new Vector3(0.8f, (top - bottom) * 0.5f, 0.8f), m.Granite, true);
             }
             Rocks(root, s, m, r, 4);
         }
@@ -467,7 +538,8 @@ namespace Hedgewitch.Moors.EditorTools
         private static void DressBog(Transform root, Shape s, Materials m, Random r)
         {
             Transform bog = Group(root, "Bog");
-            Part(PrimitiveType.Cylinder, "Pond", bog, new Vector3(2f, -1.3f, 2f), Vector3.zero, new Vector3(9f, 0.03f, 9f), m.Water, false);
+            WaterSurface(bog, s, m, BogWaterLevel, new Rect(-7f, -7f, 18f, 18f), "Pond");
+            Drape peat = new Drape(s);
             for (int i = 0; i < 9; i++)
             {
                 float x = Range(r, -12f, 12f);
@@ -478,8 +550,10 @@ namespace Hedgewitch.Moors.EditorTools
                 }
 
                 float width = Range(r, 2f, 4.5f);
-                Part(PrimitiveType.Cylinder, "Peat", bog, OnGround(s, x, z) + Vector3.up * 0.02f, Vector3.zero, new Vector3(width, 0.02f, width * Range(r, 0.6f, 1f)), m.Peat, false);
+                peat.Disc(x, z, width * 0.5f, width * 0.5f * Range(r, 0.6f, 1f), Range(r, 0f, 180f));
             }
+
+            peat.Save(bog, "Peat", m.Peat);
 
             Transform reeds = Group(root, "Reeds");
             for (int i = 0; i < 40; i++)
@@ -531,25 +605,9 @@ namespace Hedgewitch.Moors.EditorTools
 
         private static void DressSunkenPath(Transform root, Shape s, Materials m, Random r)
         {
-            Transform path = Group(root, "Path");
-            for (int i = 0; i < PathCourse.Length - 1; i++)
-            {
-                Vector2 a = PathCourse[i];
-                Vector2 b = PathCourse[i + 1];
-                int pieces = Mathf.CeilToInt(Vector2.Distance(a, b) / 2f);
-                float angle = Mathf.Atan2(b.x - a.x, b.y - a.y) * Mathf.Rad2Deg;
-                for (int j = 0; j < pieces; j++)
-                {
-                    Vector2 spot = Vector2.Lerp(a, b, (j + 0.5f) / pieces);
-                    if (Mathf.Max(Mathf.Abs(spot.x), Mathf.Abs(spot.y)) > Inner)
-                    {
-                        continue;
-                    }
-
-                    Part(PrimitiveType.Cube, "Track", path, OnGround(s, spot.x, spot.y) + Vector3.up * 0.01f, new Vector3(0f, angle, 0f),
-                        new Vector3(1.8f, 0.02f, Vector2.Distance(a, b) / pieces + 0.2f), m.Peat, false);
-                }
-            }
+            Drape track = new Drape(s);
+            track.Ribbon(1.8f, PathCourse);
+            track.Save(Group(root, "Path"), "Track", m.Peat);
 
             // A roofless chapel with broken walls
             Transform ruin = Group(root, "Ruin");
@@ -584,6 +642,188 @@ namespace Hedgewitch.Moors.EditorTools
                 Part(PrimitiveType.Cube, "Rock", group, OnGround(s, x, z) + Vector3.up * (size * 0.25f),
                     new Vector3(Range(r, -25f, 25f), Range(r, 0f, 90f), Range(r, -25f, 25f)), new Vector3(size, size * Range(r, 0.6f, 0.9f), size * Range(r, 0.8f, 1.2f)), m.Granite, true);
             }
+        }
+
+        private const float StreamWaterLevel = -0.45f;
+        private const float BogWaterLevel = -1.05f;
+        private const float WaterStep = 0.5f;
+
+        // A flat sheet at the water line only over ground that dips below it, so water always sits in its hollow
+        private static void WaterSurface(Transform parent, Shape s, Materials m, float level, Rect area, string label)
+        {
+            int cellsX = Mathf.CeilToInt(area.width / WaterStep);
+            int cellsZ = Mathf.CeilToInt(area.height / WaterStep);
+            Dictionary<int, int> lookup = new Dictionary<int, int>();
+            List<Vector3> vertices = new List<Vector3>();
+            List<int> triangles = new List<int>();
+
+            int Vertex(int i, int j)
+            {
+                int key = j * (cellsX + 1) + i;
+                if (!lookup.TryGetValue(key, out int index))
+                {
+                    index = vertices.Count;
+                    vertices.Add(new Vector3(area.xMin + i * WaterStep, level, area.yMin + j * WaterStep));
+                    lookup[key] = index;
+                }
+
+                return index;
+            }
+
+            for (int j = 0; j < cellsZ; j++)
+            {
+                for (int i = 0; i < cellsX; i++)
+                {
+                    float x = area.xMin + i * WaterStep;
+                    float z = area.yMin + j * WaterStep;
+                    float lowest = Mathf.Min(
+                        Mathf.Min(s.MeshHeight(x, z), s.MeshHeight(x + WaterStep, z)),
+                        Mathf.Min(s.MeshHeight(x, z + WaterStep), s.MeshHeight(x + WaterStep, z + WaterStep)));
+
+                    // Corners of a shore cell that sit above the water line end up hidden under the ground
+                    if (lowest >= level - 0.02f)
+                    {
+                        continue;
+                    }
+
+                    int a = Vertex(i, j);
+                    int b = Vertex(i, j + 1);
+                    int c = Vertex(i + 1, j + 1);
+                    int d = Vertex(i + 1, j);
+                    triangles.AddRange(new[] { a, b, c, a, c, d });
+                }
+            }
+
+            SaveSurface(parent, $"{label} Water", vertices, triangles, m.Water, $"{building}{label}Water");
+        }
+
+        // Builds decals whose every vertex sits on the ground triangles
+        private class Drape
+        {
+            private readonly Shape shape;
+            private readonly List<Vector3> vertices = new List<Vector3>();
+            private readonly List<int> triangles = new List<int>();
+
+            public Drape(Shape shape)
+            {
+                this.shape = shape;
+            }
+
+            private int Add(float x, float z)
+            {
+                vertices.Add(new Vector3(x, shape.MeshHeight(x, z) + DecalLift, z));
+                return vertices.Count - 1;
+            }
+
+            // An oval patch made of rings so it bends over bumps
+            public void Disc(float cx, float cz, float rx, float rz, float degrees)
+            {
+                const int segments = 20;
+                const int rings = 4;
+                float turn = degrees * Mathf.Deg2Rad;
+                int centre = Add(cx, cz);
+                int[] previous = null;
+                for (int ring = 1; ring <= rings; ring++)
+                {
+                    float scale = ring / (float)rings;
+                    int[] current = new int[segments];
+                    for (int k = 0; k < segments; k++)
+                    {
+                        float angle = k * Mathf.PI * 2f / segments;
+                        float lx = Mathf.Cos(angle) * rx * scale;
+                        float lz = Mathf.Sin(angle) * rz * scale;
+                        current[k] = Add(cx + lx * Mathf.Cos(turn) - lz * Mathf.Sin(turn), cz + lx * Mathf.Sin(turn) + lz * Mathf.Cos(turn));
+                    }
+
+                    for (int k = 0; k < segments; k++)
+                    {
+                        int next = (k + 1) % segments;
+                        if (previous == null)
+                        {
+                            triangles.AddRange(new[] { centre, current[next], current[k] });
+                        }
+                        else
+                        {
+                            triangles.AddRange(new[] { previous[k], previous[next], current[next], previous[k], current[next], current[k] });
+                        }
+                    }
+
+                    previous = current;
+                }
+            }
+
+            // A strip along a line sampled every half metre with a centre row so it follows the dip of a track
+            public void Ribbon(float width, params Vector2[] points)
+            {
+                List<Vector2> samples = new List<Vector2>();
+                for (int i = 0; i < points.Length - 1; i++)
+                {
+                    int steps = Mathf.CeilToInt(Vector2.Distance(points[i], points[i + 1]) / 0.5f);
+                    for (int k = 0; k < steps; k++)
+                    {
+                        samples.Add(Vector2.Lerp(points[i], points[i + 1], k / (float)steps));
+                    }
+                }
+
+                samples.Add(points[points.Length - 1]);
+                samples.RemoveAll(p => Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) > Inner);
+
+                int[] last = null;
+                for (int i = 0; i < samples.Count; i++)
+                {
+                    Vector2 ahead = samples[Mathf.Min(i + 1, samples.Count - 1)] - samples[Mathf.Max(i - 1, 0)];
+                    Vector2 side = new Vector2(-ahead.y, ahead.x).normalized * (width * 0.5f);
+                    int[] row = { Add(samples[i].x - side.x, samples[i].y - side.y), Add(samples[i].x, samples[i].y), Add(samples[i].x + side.x, samples[i].y + side.y) };
+                    if (last != null)
+                    {
+                        for (int k = 0; k < 2; k++)
+                        {
+                            triangles.AddRange(new[] { last[k], row[k], row[k + 1], last[k], row[k + 1], last[k + 1] });
+                        }
+                    }
+
+                    last = row;
+                }
+            }
+
+            public void Save(Transform parent, string label, Material material)
+            {
+                SaveSurface(parent, label, vertices, triangles, material, $"{building}{label}");
+            }
+        }
+
+        // Faces are flipped to point up whichever way they were wound
+        private static void SaveSurface(Transform parent, string objectName, List<Vector3> vertices, List<int> triangles, Material material, string assetName)
+        {
+            for (int t = 0; t < triangles.Count; t += 3)
+            {
+                Vector3 a = vertices[triangles[t]];
+                Vector3 normal = Vector3.Cross(vertices[triangles[t + 1]] - a, vertices[triangles[t + 2]] - a);
+                if (normal.y < 0f)
+                {
+                    (triangles[t + 1], triangles[t + 2]) = (triangles[t + 2], triangles[t + 1]);
+                }
+            }
+
+            Mesh mesh = new Mesh { name = assetName, vertices = vertices.ToArray(), triangles = triangles.ToArray() };
+            Vector2[] uvs = new Vector2[vertices.Count];
+            for (int i = 0; i < uvs.Length; i++)
+            {
+                uvs[i] = new Vector2(vertices[i].x, vertices[i].z) * 0.25f;
+            }
+
+            mesh.uv = uvs;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh = SaveMesh(mesh, $"{MeshFolder}/{assetName}.asset");
+
+            GameObject surface = new GameObject(objectName);
+            surface.transform.SetParent(parent, false);
+            surface.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = surface.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            surface.isStatic = true;
         }
 
         private static Vector3 OnGround(Shape s, float x, float z) => new Vector3(x, s.Height(x, z), z);
