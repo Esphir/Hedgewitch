@@ -11,4 +11,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/AIHazardTest.unity
     guid: 787e8b561c297a0469926ca818ad097c
+  - enabled: 1
+    path: Assets/Scenes/MoorTest.unity
+    guid: db73a586e7a6af44482e319c4073a138
   m_configObjects: {}
