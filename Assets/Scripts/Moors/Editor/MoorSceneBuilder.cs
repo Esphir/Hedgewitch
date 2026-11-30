@@ -64,6 +64,7 @@ namespace Hedgewitch.Moors.EditorTools
             GameObject generatorObject = new GameObject("Moor Generator");
             MoorGenerator generator = generatorObject.AddComponent<MoorGenerator>();
             generator.EditorConfigure(database, mountains, 5, 5, MoorChunkBuilder.Size, true);
+            generator.EditorSetMountainPrefab(MoorMountainBaker.Ensure());
             generator.EditorSetMarkers(start, scatter);
             EditorUtility.SetDirty(generator);
 

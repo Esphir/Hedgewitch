@@ -17,7 +17,10 @@ namespace Hedgewitch.Moors
         [Header("Data")]
         [SerializeField] private ChunkDatabase database;
 
-        [Tooltip("Terrain mountains built around the moor. Leave empty for invisible walls only.")]
+        [Tooltip("Baked mountain prefab placed around the moor. Sculpt it with the terrain tools.")]
+        [SerializeField] private MoorMountainRing mountainPrefab;
+
+        [Tooltip("Builds the mountains in code when there is no prefab or it was baked for a different moor size. Also sets the wall height.")]
         [SerializeField] private MountainProfile mountains;
 
         [Header("Grid")]
@@ -63,6 +66,7 @@ namespace Hedgewitch.Moors
         private Random random;
         private Transform generatedRoot;
         private NavMeshSurface surface;
+        private TerrainData turnedMountainData;
 
         public int Width => width;
 
@@ -84,6 +88,9 @@ namespace Hedgewitch.Moors
 
         public Terrain Mountains { get; private set; }
 
+        // Quarter turns the mountain prefab was placed with this level
+        public int MountainTurns { get; private set; }
+
         public event Action<MoorGenerator> Generated;
 
 #if UNITY_EDITOR
@@ -95,6 +102,11 @@ namespace Hedgewitch.Moors
             depth = gridDepth;
             chunkSize = size;
             generateOnAwake = runOnAwake;
+        }
+
+        public void EditorSetMountainPrefab(MoorMountainRing prefab)
+        {
+            mountainPrefab = prefab;
         }
 
         public void EditorSetMarkers(Transform start, Transform[] scatter)
@@ -210,6 +222,20 @@ namespace Hedgewitch.Moors
             generatedRoot = null;
             grid = null;
             Mountains = null;
+            MountainTurns = 0;
+            if (turnedMountainData != null)
+            {
+                if (Application.isPlaying)
+                {
+                    Destroy(turnedMountainData);
+                }
+                else
+                {
+                    DestroyImmediate(turnedMountainData);
+                }
+
+                turnedMountainData = null;
+            }
             if (surface != null)
             {
                 surface.RemoveData();
@@ -363,13 +389,32 @@ namespace Hedgewitch.Moors
             AddWall(parent, "Moor Wall East", new Vector3(pushX, 0f, 0f), new Vector3(thickness, wallHeight, spanZ));
             AddWall(parent, "Moor Wall West", new Vector3(-pushX, 0f, 0f), new Vector3(thickness, wallHeight, spanZ));
 
+            if (mountainPrefab == null && mountains == null)
+            {
+                return;
+            }
+
+            if (Quaternion.Angle(transform.rotation, Quaternion.identity) > 0.1f)
+            {
+                Debug.LogWarning("[Moor] Terrain cannot rotate, so the mountains only line up when the generator is not rotated.", this);
+            }
+
+            if (mountainPrefab != null && mountainPrefab.Fits(halfX * 2f, halfZ * 2f))
+            {
+                // Own random so the turn never shifts the layout or markers a seed gives
+                MountainTurns = mountainPrefab.TurnEachLevel ? new Random(LastSeed ^ 0x5eed).Next(4) : 0;
+                MoorMountainRing ring = mountainPrefab.Place(parent, transform.position, MountainTurns, out turnedMountainData);
+                Mountains = ring.Terrain;
+                return;
+            }
+
+            if (mountainPrefab != null)
+            {
+                Debug.LogWarning($"[Moor] {mountainPrefab.name} was baked for a {mountainPrefab.MoorSize.x}x{mountainPrefab.MoorSize.y} m moor but this one is {halfX * 2f}x{halfZ * 2f} m, so the mountains are built from the profile instead.", this);
+            }
+
             if (mountains != null)
             {
-                if (Quaternion.Angle(transform.rotation, Quaternion.identity) > 0.1f)
-                {
-                    Debug.LogWarning("[Moor] Terrain cannot rotate, so the mountains only line up when the generator is not rotated.", this);
-                }
-
                 Mountains = MoorMountains.Build(parent, transform.position, halfX, halfZ, mountains, LastSeed);
             }
         }

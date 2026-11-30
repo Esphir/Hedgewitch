@@ -13,9 +13,11 @@ namespace Hedgewitch.Moors.Tests
     {
         private const string DatabasePath = "Assets/Settings/Moors/MoorChunkDatabase.asset";
         private const string MountainsPath = "Assets/Settings/Moors/MoorMountains.asset";
+        private const string MountainPrefabPath = "Assets/Prefabs/Moors/MoorMountains.prefab";
         private readonly List<Object> spawned = new List<Object>();
         private ChunkDatabase database;
         private MountainProfile mountains;
+        private MoorMountainRing mountainPrefab;
 
         [SetUp]
         public void SetUp()
@@ -23,9 +25,11 @@ namespace Hedgewitch.Moors.Tests
 #if UNITY_EDITOR
             database = UnityEditor.AssetDatabase.LoadAssetAtPath<ChunkDatabase>(DatabasePath);
             mountains = UnityEditor.AssetDatabase.LoadAssetAtPath<MountainProfile>(MountainsPath);
+            mountainPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<MoorMountainRing>(MountainPrefabPath);
 #endif
             Assert.IsNotNull(database, "run Tools > Hedgewitch > Moors > Build Moor Chunks");
             Assert.IsNotNull(mountains);
+            Assert.IsNotNull(mountainPrefab, "run Tools > Hedgewitch > Moors > Bake Mountain Prefab");
 
             GameObject view = new GameObject("Test Camera");
             spawned.Add(view);
@@ -47,7 +51,7 @@ namespace Hedgewitch.Moors.Tests
             spawned.Clear();
         }
 
-        private MoorGenerator MakeGenerator(int seed, Transform start = null, Transform[] scatter = null)
+        private MoorGenerator MakeGenerator(int seed, Transform start = null, Transform[] scatter = null, bool usePrefab = true)
         {
             GameObject host = new GameObject("Test Moor");
             host.SetActive(false);
@@ -55,6 +59,7 @@ namespace Hedgewitch.Moors.Tests
             MoorGenerator generator = host.AddComponent<MoorGenerator>();
 #if UNITY_EDITOR
             generator.EditorConfigure(database, mountains, 5, 5, 40f, false);
+            generator.EditorSetMountainPrefab(usePrefab ? mountainPrefab : null);
             generator.EditorSetMarkers(start, scatter ?? new Transform[0]);
 #endif
             host.SetActive(true);
@@ -231,34 +236,98 @@ namespace Hedgewitch.Moors.Tests
             MoorGenerator generator = MakeGenerator(31);
             yield return null;
 
-            Terrain terrain = generator.Mountains;
-            Assert.IsNotNull(terrain, "the generator should raise terrain mountains");
+            Assert.IsNotNull(generator.Mountains, "the generator should raise terrain mountains");
+            Assert.IsNotNull(generator.Mountains.GetComponentInParent<MoorMountainRing>(), "the mountains should come from the baked prefab");
+            AssertMountainsMeetTheMoor(generator.Mountains, generator.Width * 20f, Vector3.zero);
+        }
 
-            float half = generator.Width * 20f;
-            Assert.Less(terrain.SampleHeight(new Vector3(0f, 0f, 0f)) + terrain.transform.position.y, -3f, "terrain must sit well below the moor so it never shows through hollows");
+        [UnityTest]
+        public IEnumerator WithoutAPrefabTheMountainsAreBuiltFromTheProfile()
+        {
+            MoorGenerator generator = MakeGenerator(31, usePrefab: false);
+            yield return null;
+
+            Assert.IsNotNull(generator.Mountains, "the profile should still raise mountains");
+            Assert.IsNull(generator.Mountains.GetComponentInParent<MoorMountainRing>());
+            AssertMountainsMeetTheMoor(generator.Mountains, generator.Width * 20f, Vector3.zero);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryQuarterTurnOfTheMountainPrefabStillMeetsTheMoor()
+        {
+            float half = mountainPrefab.MoorSize.x * 0.5f;
+            float[] before = mountainPrefab.Terrain.terrainData.GetHeights(0, 0, 8, 8).Cast<float>().ToArray();
+            Terrain unturned = null;
+            Vector3 unturnedCentre = Vector3.zero;
+            for (int turns = 0; turns < 4; turns++)
+            {
+                GameObject parent = new GameObject($"Turn {turns}");
+                spawned.Add(parent);
+                Vector3 centre = new Vector3(turns * 1000f, 0f, 0f);
+                parent.transform.position = centre;
+                MoorMountainRing ring = mountainPrefab.Place(parent.transform, centre, turns, out TerrainData copy);
+                if (copy != null)
+                {
+                    spawned.Add(copy);
+                }
+
+                Assert.AreEqual(turns != 0, copy != null, "only turned mountains need their own copy of the terrain data");
+                yield return null;
+
+                Terrain terrain = ring.Terrain;
+                AssertMountainsMeetTheMoor(terrain, half, centre);
+                if (turns == 0)
+                {
+                    unturned = terrain;
+                    unturnedCentre = centre;
+                    continue;
+                }
+
+                // A point at x z on the prefab ends up at minus z x after each quarter turn
+                for (float a = -180f; a <= 180f; a += 30f)
+                {
+                    Vector3 local = new Vector3(a, 0f, half + 40f);
+                    Vector3 moved = local;
+                    for (int t = 0; t < turns; t++)
+                    {
+                        moved = new Vector3(-moved.z, 0f, moved.x);
+                    }
+
+                    float original = unturned.SampleHeight(unturnedCentre + local);
+                    float turned = terrain.SampleHeight(centre + moved);
+                    Assert.AreEqual(original, turned, 0.05f, $"turn {turns} did not carry the height at {local} to {moved}");
+                }
+            }
+
+            CollectionAssert.AreEqual(before, mountainPrefab.Terrain.terrainData.GetHeights(0, 0, 8, 8).Cast<float>().ToArray(), "placing the prefab must never change its own terrain data");
+        }
+
+        private static void AssertMountainsMeetTheMoor(Terrain terrain, float half, Vector3 centre)
+        {
+            float Height(Vector3 local) => terrain.SampleHeight(centre + local) + terrain.transform.position.y - centre.y;
+            Assert.Less(Height(Vector3.zero), -3f, "terrain must sit well below the moor so it never shows through hollows");
 
             float worstGap = 0f;
             for (float along = -half + 2f; along < half; along += 4f)
             {
                 foreach (Vector3 edge in new[] { new Vector3(half, 0f, along), new Vector3(-half, 0f, along), new Vector3(along, 0f, half), new Vector3(along, 0f, -half) })
                 {
-                    float height = terrain.SampleHeight(edge) + terrain.transform.position.y;
-                    worstGap = Mathf.Max(worstGap, Mathf.Abs(height));
+                    worstGap = Mathf.Max(worstGap, Mathf.Abs(Height(edge)));
                 }
             }
 
             Assert.Less(worstGap, 0.05f, "the terrain should meet the moor edge at height zero all the way round");
 
             // Just outside the edge the ground is solid and only slightly raised
-            Vector3 outside = new Vector3(half + 0.3f, 0f, 3f);
+            Vector3 outside = centre + new Vector3(half + 0.3f, 0f, 3f);
             Assert.IsTrue(Physics.Raycast(outside + Vector3.up * 20f, Vector3.down, out RaycastHit hit, 40f, ~0, QueryTriggerInteraction.Ignore), "hole just outside the moor edge");
-            Assert.Less(hit.point.y, 1f);
+            Assert.Less(hit.point.y - centre.y, 1f);
 
             float peak = 0f;
             for (float d = 20f; d < 120f; d += 5f)
             {
-                peak = Mathf.Max(peak, terrain.SampleHeight(new Vector3(half + d, 0f, 0f)) + terrain.transform.position.y);
-                peak = Mathf.Max(peak, terrain.SampleHeight(new Vector3(0f, 0f, -half - d)) + terrain.transform.position.y);
+                peak = Mathf.Max(peak, Height(new Vector3(half + d, 0f, 0f)));
+                peak = Mathf.Max(peak, Height(new Vector3(0f, 0f, -half - d)));
             }
 
             Assert.Greater(peak, 25f, "there should be real mountains beyond the moor");

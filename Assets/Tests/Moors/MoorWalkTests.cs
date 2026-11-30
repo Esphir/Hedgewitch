@@ -43,6 +43,7 @@ namespace Hedgewitch.Moors.Tests
             host.SetActive(false);
             MoorGenerator generator = host.AddComponent<MoorGenerator>();
             generator.EditorConfigure(database, mountains, 5, 5, 40f, false);
+            generator.EditorSetMountainPrefab(UnityEditor.AssetDatabase.LoadAssetAtPath<MoorMountainRing>("Assets/Prefabs/Moors/MoorMountains.prefab"));
             host.SetActive(true);
             generator.Generate(42);
 
