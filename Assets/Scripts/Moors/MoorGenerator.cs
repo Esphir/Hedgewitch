@@ -1,0 +1,485 @@
+// Fills a grid with moor chunks so the level is one open seamless area with a start and a far off exit
+using System;
+using System.Collections.Generic;
+using Unity.AI.Navigation;
+using UnityEngine;
+using Random = System.Random;
+
+namespace Hedgewitch.Moors
+{
+    // Runs before other scripts so the player and markers are in place before anything reads them
+    [DefaultExecutionOrder(-200)]
+    [DisallowMultipleComponent]
+    public class MoorGenerator : MonoBehaviour
+    {
+        private const string GeneratedRootName = "Generated Moor";
+
+        [Header("Data")]
+        [SerializeField] private ChunkDatabase database;
+
+        [Tooltip("Bank placed along every outside edge so the player cannot walk off the moor. Built as a 40 m long segment.")]
+        [SerializeField] private GameObject boundaryPrefab;
+
+        [Header("Grid")]
+        [Min(1)] [SerializeField] private int width = 5;
+        [Min(1)] [SerializeField] private int depth = 5;
+
+        [Tooltip("Must match the Size on every chunk prefab.")]
+        [Min(1f)] [SerializeField] private float chunkSize = 40f;
+
+        [Tooltip("How far outside the grid edge the boundary banks sit.")]
+        [SerializeField] private float boundaryOffset = 3f;
+
+        [Header("Rules")]
+        [Tooltip("Fewest grid steps between the start chunk and the exit chunk.")]
+        [Min(1)] [SerializeField] private int minExitDistance = 3;
+
+        [Tooltip("Weight multiplier for each neighbour that is already the same chunk. Lower means fewer repeats side by side.")]
+        [Range(0f, 1f)] [SerializeField] private float repeatPenalty = 0.25f;
+
+        [Tooltip("Turn chunks in 90 degree steps where the chunk allows it.")]
+        [SerializeField] private bool allowRotation = true;
+
+        [Header("Seed")]
+        [SerializeField] private bool useFixedSeed;
+        [SerializeField] private int seed;
+
+        [Header("Lifecycle")]
+        [SerializeField] private bool generateOnAwake = true;
+        [SerializeField] private bool buildNavMesh = true;
+
+        [Tooltip("Moves the object tagged Player to the start chunk's spawn.")]
+        [SerializeField] private bool movePlayerToStart = true;
+
+        [Tooltip("Moved onto the player spawn after generating, such as the respawn point.")]
+        [SerializeField] private Transform playerStartMarker;
+
+        [Tooltip("Each moved to a different random chunk away from the start, such as enemy spawn points.")]
+        [SerializeField] private Transform[] scatterPoints = new Transform[0];
+
+        // Set before loading a scene to replay one layout
+        public static int? PendingSeed;
+
+        private readonly List<ChunkDatabase.Entry> candidates = new List<ChunkDatabase.Entry>();
+        private readonly Dictionary<MoorChunk, int> placedCounts = new Dictionary<MoorChunk, int>();
+        private MoorChunk[,] grid;
+        private Random random;
+        private Transform generatedRoot;
+        private NavMeshSurface surface;
+
+        public int Width => width;
+
+        public int Depth => depth;
+
+        public float ChunkSize => chunkSize;
+
+        public int LastSeed { get; private set; }
+
+        public Vector2Int StartCell { get; private set; }
+
+        public Vector2Int EndCell { get; private set; }
+
+        public MoorChunk StartChunk => ChunkAt(StartCell);
+
+        public MoorChunk EndChunk => ChunkAt(EndCell);
+
+        public Transform GeneratedRoot => generatedRoot;
+
+        public event Action<MoorGenerator> Generated;
+
+#if UNITY_EDITOR
+        public void EditorConfigure(ChunkDatabase chunks, GameObject boundary, int gridWidth, int gridDepth, float size, bool runOnAwake)
+        {
+            database = chunks;
+            boundaryPrefab = boundary;
+            width = gridWidth;
+            depth = gridDepth;
+            chunkSize = size;
+            generateOnAwake = runOnAwake;
+        }
+
+        public void EditorSetMarkers(Transform start, Transform[] scatter)
+        {
+            playerStartMarker = start;
+            scatterPoints = scatter;
+        }
+#endif
+
+        private void Awake()
+        {
+            if (generateOnAwake && Application.isPlaying)
+            {
+                Generate();
+            }
+        }
+
+        public MoorChunk ChunkAt(Vector2Int cell)
+        {
+            if (grid == null || cell.x < 0 || cell.y < 0 || cell.x >= grid.GetLength(0) || cell.y >= grid.GetLength(1))
+            {
+                return null;
+            }
+
+            return grid[cell.x, cell.y];
+        }
+
+        // World position of a cell's centre with the grid centred on this object
+        public Vector3 CellCentre(Vector2Int cell)
+        {
+            float x = (cell.x - (width - 1) * 0.5f) * chunkSize;
+            float z = (cell.y - (depth - 1) * 0.5f) * chunkSize;
+            return transform.TransformPoint(new Vector3(x, 0f, z));
+        }
+
+        public void Generate()
+        {
+            int chosen = PendingSeed ?? (useFixedSeed ? seed : Environment.TickCount);
+            PendingSeed = null;
+            Generate(chosen);
+        }
+
+        public void Generate(int layoutSeed)
+        {
+            if (database == null)
+            {
+                Debug.LogError("[Moor] The generator needs a Chunk Database.", this);
+                return;
+            }
+
+            if (!database.HasAny(ChunkRole.Start) || !database.HasAny(ChunkRole.End) || !database.HasAny(ChunkRole.Moor))
+            {
+                Debug.LogError("[Moor] The database needs at least one Start, one End and one Moor chunk.", this);
+                return;
+            }
+
+            Clear();
+            LastSeed = layoutSeed;
+            random = new Random(layoutSeed);
+            grid = new MoorChunk[width, depth];
+            placedCounts.Clear();
+            generatedRoot = new GameObject(GeneratedRootName).transform;
+            generatedRoot.SetParent(transform, false);
+
+            StartCell = PickStartCell();
+            EndCell = PickEndCell(StartCell);
+            Place(ChunkRole.Start, StartCell);
+            Place(ChunkRole.End, EndCell);
+
+            for (int y = 0; y < depth; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    if (grid[x, y] == null)
+                    {
+                        Place(ChunkRole.Moor, new Vector2Int(x, y));
+                    }
+                }
+            }
+
+            BuildBoundary();
+            Physics.SyncTransforms();
+
+            if (buildNavMesh)
+            {
+                BakeNavMesh();
+            }
+
+            MoveMarkers();
+            Debug.Log($"[Moor] Seed {layoutSeed}: {width}x{depth} chunks, start {StartCell}, exit {EndCell} ({GridDistance(StartCell, EndCell)} steps apart).", this);
+            Generated?.Invoke(this);
+        }
+
+        public void Clear()
+        {
+            Transform existing = generatedRoot != null ? generatedRoot : transform.Find(GeneratedRootName);
+            if (existing != null)
+            {
+                // Detach first so the new layout can be built in the same frame
+                existing.SetParent(null, false);
+                existing.gameObject.SetActive(false);
+                if (Application.isPlaying)
+                {
+                    Destroy(existing.gameObject);
+                }
+                else
+                {
+                    DestroyImmediate(existing.gameObject);
+                }
+            }
+
+            generatedRoot = null;
+            grid = null;
+            if (surface != null)
+            {
+                surface.RemoveData();
+            }
+        }
+
+        private Vector2Int PickStartCell()
+        {
+            List<Vector2Int> edge = new List<Vector2Int>();
+            for (int y = 0; y < depth; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    if (x == 0 || y == 0 || x == width - 1 || y == depth - 1)
+                    {
+                        edge.Add(new Vector2Int(x, y));
+                    }
+                }
+            }
+
+            return edge[random.Next(edge.Count)];
+        }
+
+        // Far side of the moor but with some randomness among the farthest cells
+        private Vector2Int PickEndCell(Vector2Int start)
+        {
+            int farthest = 0;
+            for (int y = 0; y < depth; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    farthest = Mathf.Max(farthest, GridDistance(start, new Vector2Int(x, y)));
+                }
+            }
+
+            int wanted = Mathf.Max(1, Mathf.Min(farthest, Mathf.Max(minExitDistance, farthest - 1)));
+            if (farthest < minExitDistance)
+            {
+                Debug.LogWarning($"[Moor] A {width}x{depth} grid cannot put the exit {minExitDistance} steps away; using {farthest}.", this);
+            }
+
+            List<Vector2Int> options = new List<Vector2Int>();
+            for (int y = 0; y < depth; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    Vector2Int cell = new Vector2Int(x, y);
+                    if (cell != start && GridDistance(start, cell) >= wanted)
+                    {
+                        options.Add(cell);
+                    }
+                }
+            }
+
+            return options[random.Next(options.Count)];
+        }
+
+        private void Place(ChunkRole role, Vector2Int cell)
+        {
+            ChunkDatabase.Entry entry = Pick(role, cell);
+            MoorChunk chunk = Instantiate(entry.prefab, generatedRoot);
+            int turns = allowRotation && entry.prefab.AllowRotation ? random.Next(4) : 0;
+
+            chunk.transform.SetPositionAndRotation(CellCentre(cell), transform.rotation * Quaternion.Euler(0f, 90f * turns, 0f));
+            chunk.name = $"{cell.x},{cell.y} {entry.prefab.name}";
+            chunk.Cell = cell;
+            chunk.QuarterTurns = turns;
+            chunk.SourceName = entry.prefab.name;
+            grid[cell.x, cell.y] = chunk;
+
+            placedCounts.TryGetValue(entry.prefab, out int count);
+            placedCounts[entry.prefab] = count + 1;
+        }
+
+        // Weighted pick that respects per level caps and shies away from repeating a neighbour
+        private ChunkDatabase.Entry Pick(ChunkRole role, Vector2Int cell)
+        {
+            database.Query(role, candidates);
+
+            float total = 0f;
+            float[] weights = new float[candidates.Count];
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                ChunkDatabase.Entry entry = candidates[i];
+                placedCounts.TryGetValue(entry.prefab, out int used);
+                if (entry.maxPerLevel > 0 && used >= entry.maxPerLevel)
+                {
+                    continue;
+                }
+
+                float weight = entry.weight;
+                foreach (Vector2Int step in Neighbours)
+                {
+                    MoorChunk neighbour = ChunkAt(cell + step);
+                    if (neighbour != null && neighbour.SourceName == entry.prefab.name)
+                    {
+                        weight *= repeatPenalty;
+                    }
+                }
+
+                weights[i] = weight;
+                total += weight;
+            }
+
+            // Every option capped or penalised to nothing so fall back to plain weights
+            if (total <= 0f)
+            {
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    weights[i] = candidates[i].weight;
+                    total += weights[i];
+                }
+            }
+
+            double roll = random.NextDouble() * total;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                roll -= weights[i];
+                if (roll <= 0d && weights[i] > 0f)
+                {
+                    return candidates[i];
+                }
+            }
+
+            return candidates[candidates.Count - 1];
+        }
+
+        private static readonly Vector2Int[] Neighbours =
+        {
+            Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right
+        };
+
+        // One segment per outside edge of each border chunk and segments overlap at the corners
+        private void BuildBoundary()
+        {
+            if (boundaryPrefab == null)
+            {
+                return;
+            }
+
+            Transform parent = new GameObject("Boundary").transform;
+            parent.SetParent(generatedRoot, false);
+            float push = chunkSize * 0.5f + boundaryOffset;
+
+            for (int x = 0; x < width; x++)
+            {
+                AddBank(parent, new Vector2Int(x, 0), Vector3.back, push);
+                AddBank(parent, new Vector2Int(x, depth - 1), Vector3.forward, push);
+            }
+
+            for (int y = 0; y < depth; y++)
+            {
+                AddBank(parent, new Vector2Int(0, y), Vector3.left, push);
+                AddBank(parent, new Vector2Int(width - 1, y), Vector3.right, push);
+            }
+        }
+
+        private void AddBank(Transform parent, Vector2Int cell, Vector3 outward, float push)
+        {
+            Vector3 worldOut = transform.TransformDirection(outward);
+            Vector3 position = CellCentre(cell) + worldOut * push;
+
+            // The segment's forward faces back into the moor
+            GameObject bank = Instantiate(boundaryPrefab, position, Quaternion.LookRotation(-worldOut, Vector3.up), parent);
+            bank.name = $"Bank {cell.x},{cell.y} {outward}";
+        }
+
+        private void BakeNavMesh()
+        {
+            if (surface == null)
+            {
+                surface = GetComponent<NavMeshSurface>();
+                if (surface == null)
+                {
+                    surface = gameObject.AddComponent<NavMeshSurface>();
+                }
+            }
+
+            surface.collectObjects = CollectObjects.Children;
+            surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
+
+            // Ignore Raycast holds triggers like the exit which must not block paths
+            surface.layerMask = ~(1 << 2);
+            surface.BuildNavMesh();
+        }
+
+        private void MoveMarkers()
+        {
+            MoorChunk start = StartChunk;
+            Transform spawn = start != null ? start.PlayerSpawn : null;
+            Vector3 spawnPosition = spawn != null ? spawn.position : CellCentre(StartCell) + Vector3.up * 1.1f;
+            Quaternion spawnRotation = spawn != null ? spawn.rotation : transform.rotation;
+
+            if (playerStartMarker != null)
+            {
+                playerStartMarker.SetPositionAndRotation(spawnPosition, spawnRotation);
+            }
+
+            if (movePlayerToStart && Application.isPlaying)
+            {
+                GameObject player = GameObject.FindWithTag("Player");
+                if (player != null)
+                {
+                    Rigidbody body = player.GetComponent<Rigidbody>();
+                    if (body != null)
+                    {
+                        body.linearVelocity = Vector3.zero;
+                        body.position = spawnPosition;
+                        body.rotation = spawnRotation;
+                    }
+
+                    player.transform.SetPositionAndRotation(spawnPosition, spawnRotation);
+                }
+            }
+
+            ScatterMarkers();
+        }
+
+        private void ScatterMarkers()
+        {
+            if (scatterPoints == null || scatterPoints.Length == 0)
+            {
+                return;
+            }
+
+            List<Vector2Int> cells = new List<Vector2Int>();
+            for (int y = 0; y < depth; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    Vector2Int cell = new Vector2Int(x, y);
+                    if (cell != StartCell)
+                    {
+                        cells.Add(cell);
+                    }
+                }
+            }
+
+            for (int i = cells.Count - 1; i > 0; i--)
+            {
+                int j = random.Next(i + 1);
+                (cells[i], cells[j]) = (cells[j], cells[i]);
+            }
+
+            for (int i = 0; i < scatterPoints.Length; i++)
+            {
+                if (scatterPoints[i] == null || cells.Count == 0)
+                {
+                    continue;
+                }
+
+                Vector3 point = CellCentre(cells[i % cells.Count]);
+                if (Physics.Raycast(point + Vector3.up * 50f, Vector3.down, out RaycastHit hit, 100f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    point = hit.point;
+                }
+
+                scatterPoints[i].position = point;
+            }
+        }
+
+        public static int GridDistance(Vector2Int a, Vector2Int b)
+        {
+            return Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y);
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = new Color(0.6f, 0.9f, 0.5f, 0.6f);
+            Gizmos.matrix = transform.localToWorldMatrix;
+            Gizmos.DrawWireCube(Vector3.zero, new Vector3(width * chunkSize, 0.1f, depth * chunkSize));
+        }
+    }
+}

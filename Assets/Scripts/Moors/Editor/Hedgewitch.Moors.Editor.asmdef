@@ -1,0 +1,25 @@
+{
+    "name": "Hedgewitch.Moors.Editor",
+    "rootNamespace": "Hedgewitch.Moors.EditorTools",
+    "references": [
+        "Hedgewitch.Moors",
+        "Hedgewitch.Combat",
+        "Hedgewitch.Combat.Editor",
+        "Hedgewitch.Vacuum",
+        "Hedgewitch.Audio",
+        "Hedgewitch.Audio.Editor",
+        "Unity.AI.Navigation",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
