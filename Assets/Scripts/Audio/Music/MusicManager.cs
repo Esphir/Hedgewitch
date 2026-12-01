@@ -29,6 +29,10 @@ namespace Hedgewitch.Audio
         [Tooltip("Seconds between enemy distance checks.")]
         [Min(0.02f)] [SerializeField] private float checkInterval = 0.2f;
 
+        [Header("Effects")]
+        [Tooltip("How much the music follows muffle effects such as low health. 0 keeps the music clear and 1 muffles it as much as everything else.")]
+        [Range(0f, 1f)] [SerializeField] private float followMuffle = 0.6f;
+
         [Header("Sync")]
         [Tooltip("Start the incoming explore or fight track at the same point as the outgoing one. Use when both share tempo and length.")]
         [SerializeField] private bool syncExploreAndFight;
@@ -37,6 +41,7 @@ namespace Hedgewitch.Audio
         private static bool warnedMissing;
 
         private readonly AudioSource[] sources = new AudioSource[2];
+        private readonly AudioLowPassFilter[] filters = new AudioLowPassFilter[2];
         private readonly SoundEvent[] playing = new SoundEvent[2];
         private readonly float[] gains = new float[2];
         private readonly float[] targets = new float[2];
@@ -134,7 +139,12 @@ namespace Hedgewitch.Audio
                 source.spatialBlend = 0f;
                 source.priority = 0;
                 source.volume = 0f;
+
+                // Music never picks up cave reverb but can follow muffle
+                source.reverbZoneMix = 0f;
                 sources[i] = source;
+                filters[i] = host.AddComponent<AudioLowPassFilter>();
+                filters[i].enabled = false;
             }
         }
 
@@ -167,6 +177,28 @@ namespace Hedgewitch.Audio
                 {
                     source.Stop();
                     playing[i] = null;
+                }
+            }
+
+            ApplyMuffle();
+        }
+
+        private void ApplyMuffle()
+        {
+            float amount = AudioMix.EffectiveMuffle * followMuffle;
+            bool on = amount > 0.001f;
+            float cutoff = AudioMix.CutoffFor(amount, AudioMixSettings.CurrentMuffledCutoff);
+            for (int i = 0; i < filters.Length; i++)
+            {
+                if (filters[i] == null)
+                {
+                    continue;
+                }
+
+                filters[i].enabled = on;
+                if (on)
+                {
+                    filters[i].cutoffFrequency = cutoff;
                 }
             }
         }

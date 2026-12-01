@@ -52,7 +52,17 @@ namespace Hedgewitch.Audio
         [Tooltip("Seconds that must pass before this sound can start again. Stops machine gun stacking.")]
         [Min(0f)] [SerializeField] private float minRetriggerInterval = 0.03f;
 
+        [Header("Effects")]
+        [Tooltip("Low health and other muffle effects dull this sound. Turn off for UI and warning sounds that must stay clear.")]
+        [SerializeField] private bool canBeMuffled = true;
+
+        [Tooltip("How much cave and room reverb this sound picks up. 0 keeps it dry. Sounds with no position, such as UI, are always dry.")]
+        [Range(0f, 1.1f)] [SerializeField] private float reverbSend = 1f;
+
         [NonSerialized] private int lastClipIndex = -1;
+
+        // Goes up whenever the event is edited so playing voices can pick up the change live
+        [NonSerialized] private int version;
 
         public string EventName => string.IsNullOrEmpty(eventName) ? name : eventName;
 
@@ -75,6 +85,12 @@ namespace Hedgewitch.Audio
         public float MinRetriggerInterval => minRetriggerInterval;
 
         public float PitchOffset => pitchOffset;
+
+        public bool CanBeMuffled => canBeMuffled;
+
+        public float ReverbSend => reverbSend;
+
+        public int Version => version;
 
         public bool HasClips
         {
@@ -159,11 +175,25 @@ namespace Hedgewitch.Audio
             clips = new List<AudioClip>(newClips);
             lastClipIndex = -1;
         }
+
+        public void EditorSetEffects(bool muffled, float reverb)
+        {
+            canBeMuffled = muffled;
+            reverbSend = reverb;
+            version++;
+        }
+
+        public void EditorSetVolume(float value)
+        {
+            volume = Mathf.Clamp01(value);
+            version++;
+        }
 #endif
 
         private void OnValidate()
         {
             maxDistance = Mathf.Max(maxDistance, minDistance + 0.01f);
+            version++;
         }
     }
 }
