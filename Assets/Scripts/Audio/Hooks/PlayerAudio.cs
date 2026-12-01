@@ -1,4 +1,4 @@
-// Plays the witch's movement and health sounds and centres the mix on her
+// Plays the witch's movement and health sounds, muffles the mix at low health and centres the mix on her
 using UnityEngine;
 using Hedgewitch.Combat;
 using Hedgewitch.Vacuum.Demo;
@@ -13,7 +13,11 @@ namespace Hedgewitch.Audio.Hooks
         [Tooltip("Metres walked per footstep. Only used until an animation event calls Footstep.")]
         [Min(0.1f)] [SerializeField] private float strideLength = 1.4f;
 
+        [Tooltip("How the mix muffles and the warning sound rises as health runs low.")]
+        [SerializeField] private LowHealthAudio lowHealth;
+
         private readonly FootstepTracker footsteps = new FootstepTracker();
+        private LowHealthMix lowHealthMix;
         private IsometricPlayerController controller;
         private Health health;
         private PlayerDash dash;
@@ -23,6 +27,7 @@ namespace Hedgewitch.Audio.Hooks
             controller = GetComponent<IsometricPlayerController>();
             health = GetComponent<Health>();
             dash = GetComponent<PlayerDash>();
+            lowHealthMix = new LowHealthMix(this);
         }
 
         private void OnEnable()
@@ -45,6 +50,7 @@ namespace Hedgewitch.Audio.Hooks
         private void OnDisable()
         {
             AudioFocus.Clear(transform);
+            lowHealthMix?.Clear(0f);
 
             if (health != null)
             {
@@ -64,6 +70,11 @@ namespace Hedgewitch.Audio.Hooks
             if (footsteps.Step(transform.position, grounded, strideLength))
             {
                 Play(sounds != null ? sounds.Footsteps : null);
+            }
+
+            if (health != null)
+            {
+                lowHealthMix.Update(lowHealth, health.Normalized, health.IsAlive, Time.unscaledDeltaTime);
             }
         }
 
