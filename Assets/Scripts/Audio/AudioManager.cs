@@ -11,6 +11,9 @@ namespace Hedgewitch.Audio
         [Tooltip("Mixer with the exposed volume parameters such as MasterVolume.")]
         [SerializeField] private AudioMixer mixer;
 
+        [Tooltip("The audio engineer's mix: bus levels, muffle strength, reverb blending and ambience limits.")]
+        [SerializeField] private AudioMixSettings mixSettings;
+
         [Tooltip("AudioSources made up front.")]
         [Min(0)] [SerializeField] private int initialVoices = 16;
 
@@ -26,6 +29,9 @@ namespace Hedgewitch.Audio
         public static bool HasInstance => instance != null;
 
         public static AudioMixer Mixer => instance != null ? instance.mixer : null;
+
+        // The running AudioManager without making one, for tools that only look
+        public static AudioManager Current => instance;
 
         public static IAudioBackend Backend
         {
@@ -118,6 +124,11 @@ namespace Hedgewitch.Audio
                 DontDestroyOnLoad(gameObject);
             }
 
+            if (mixSettings != null)
+            {
+                AudioMixSettings.Active = mixSettings;
+            }
+
             backend = new UnityAudioBackend(transform, initialVoices, maxVoices, mixer);
         }
 
@@ -132,10 +143,44 @@ namespace Hedgewitch.Audio
 
         private void LateUpdate()
         {
+            if (instance != this)
+            {
+                return;
+            }
+
+            UpdateRoomReverb();
+            AmbienceSystem.Tick(Time.unscaledDeltaTime);
+
+            if (backend is IAudioEffectsBackend effects)
+            {
+                effects.SetMuffle(AudioMix.EffectiveMuffle, AudioMixSettings.CurrentMuffledCutoff);
+                effects.SetReverb(AudioMix.Reverb, AudioMix.ReverbAmount);
+            }
+
             if (backend is ITickableAudioBackend tickable)
             {
                 tickable.Tick(Time.unscaledDeltaTime);
             }
+        }
+
+        // The Reverb Area the listener stands in wins, otherwise the outdoor reverb if there is one
+        private static void UpdateRoomReverb()
+        {
+            ReverbPreset preset = null;
+            float amount = 0f;
+            if (AudioListenerLocator.TryGetPosition(out Vector3 listener))
+            {
+                preset = ReverbArea.Evaluate(listener, out amount);
+            }
+
+            ReverbPreset outdoors = AudioMixSettings.Active != null ? AudioMixSettings.Active.OutdoorReverb : null;
+            if (preset == null && outdoors != null)
+            {
+                preset = outdoors;
+                amount = 1f;
+            }
+
+            AudioMix.SetReverb(preset, amount);
         }
 
         private void OnDestroy()
