@@ -30,6 +30,7 @@ namespace Hedgewitch.Audio.Hooks.EditorTools
             {
                 PlayerAudio player = AudioAssetSetup.GetOrAdd<PlayerAudio>(contents);
                 AssignIfEmpty(player, "sounds", AudioAssetSetup.LoadLibrary<PlayerSfx>("PlayerSfx"));
+                AssignIfEmpty(player, "lowHealth", AssetDatabase.LoadAssetAtPath<LowHealthAudio>(AudioEffectsSetup.LowHealthPath));
 
                 WeaponAudio weapons = AudioAssetSetup.GetOrAdd<WeaponAudio>(contents);
                 AssignIfEmpty(weapons, "broom", AudioAssetSetup.LoadLibrary<BroomSfxProfile>("BroomSfx"));

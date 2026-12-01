@@ -8,15 +8,13 @@ namespace Hedgewitch.Audio.EditorTools
     [CanEditMultipleObjects]
     public class SoundEventEditor : Editor
     {
-        private static AudioSource previewSource;
-        private AudioHandle playModeHandle;
-
         public override void OnInspectorGUI()
         {
             SoundEvent sound = (SoundEvent)target;
 
             if (targets.Length != 1)
             {
+                EditorGUILayout.HelpBox($"Editing {targets.Length} sounds at once. A changed value is set on all of them.", MessageType.None);
                 DrawDefaultInspector();
                 return;
             }
@@ -42,58 +40,20 @@ namespace Hedgewitch.Audio.EditorTools
                 {
                     if (GUILayout.Button("▶ Preview", GUILayout.Height(26)))
                     {
-                        Preview(sound);
+                        SoundPreview.Play(sound);
                     }
                 }
 
                 if (GUILayout.Button("■ Stop", GUILayout.Height(26)))
                 {
-                    StopPreview();
+                    SoundPreview.Stop();
                 }
             }
         }
 
         private void OnDisable()
         {
-            StopPreview();
-        }
-
-        private void Preview(SoundEvent sound)
-        {
-            StopPreview();
-
-            // In play mode go through the real system so voice limits and the mixer apply
-            if (Application.isPlaying)
-            {
-                playModeHandle = sound.Loop ? AudioManager.PlayLoop(sound, null) : AudioManager.Play(sound);
-                return;
-            }
-
-            if (previewSource == null)
-            {
-                GameObject host = EditorUtility.CreateGameObjectWithHideFlags("Sound Event Preview", HideFlags.HideAndDontSave, typeof(AudioSource));
-                previewSource = host.GetComponent<AudioSource>();
-                previewSource.playOnAwake = false;
-                previewSource.spatialBlend = 0f;
-            }
-
-            previewSource.clip = sound.PickClip();
-            previewSource.outputAudioMixerGroup = sound.Output;
-            previewSource.volume = sound.PickVolume();
-            previewSource.pitch = sound.PickPitch();
-            previewSource.loop = sound.Loop;
-            previewSource.Play();
-        }
-
-        private void StopPreview()
-        {
-            playModeHandle.Stop();
-            playModeHandle = AudioHandle.None;
-
-            if (previewSource != null)
-            {
-                previewSource.Stop();
-            }
+            SoundPreview.Stop();
         }
     }
 }

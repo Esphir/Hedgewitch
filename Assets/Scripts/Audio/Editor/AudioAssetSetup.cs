@@ -23,7 +23,8 @@ namespace Hedgewitch.Audio.EditorTools
             ("Weapons", "SFX"),
             ("Enemies", "SFX"),
             ("UI", "Master"),
-            ("VO", "Master")
+            ("VO", "Master"),
+            ("Ambience", "Master")
         };
 
         [MenuItem("Tools/Hedgewitch/Audio/Set Up Audio Assets")]
@@ -32,6 +33,7 @@ namespace Hedgewitch.Audio.EditorTools
             AudioMixer mixer = EnsureMixer();
             EnsureLibraries(mixer);
             EnsureSystemPrefab(mixer);
+            AudioEffectsSetup.EnsureAll(mixer);
             AssetDatabase.SaveAssets();
             Debug.Log("[Audio] Audio assets are set up.");
         }
