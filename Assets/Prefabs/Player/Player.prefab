@@ -10248,6 +10248,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hedgewitch.Audio.Hooks::Hedgewitch.Audio.Hooks.PlayerAudio
   sounds: {fileID: 11400000, guid: 4671abd90767f0b4e9b5c1cda5ba492e, type: 2}
   strideLength: 1.4
+  lowHealth: {fileID: 11400000, guid: 7d7784394377aa24f883359ea50baca3, type: 2}
 --- !u!114 &404353346899846790
 MonoBehaviour:
   m_ObjectHideFlags: 0

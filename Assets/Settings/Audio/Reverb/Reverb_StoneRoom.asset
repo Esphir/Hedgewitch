@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: effacb63d246af14c9d198a1015f45b2, type: 3}
+  m_Name: Reverb_StoneRoom
+  m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.ReverbPreset
+  room: -1000
+  roomHF: -300
+  roomLF: 0
+  decayTime: 2.31
+  decayHFRatio: 0.64
+  reflections: -711
+  reflectionsDelay: 0.012
+  reverb: 83
+  reverbDelay: 0.017
+  hfReference: 5000
+  lfReference: 250
+  diffusion: 100
+  density: 100

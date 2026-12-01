@@ -102,6 +102,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.AudioManager
   mixer: {fileID: 24100000, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
+  mixSettings: {fileID: 11400000, guid: 7f28539e7106f9542a7449fb6974ae84, type: 2}
   initialVoices: 16
   maxVoices: 48
 --- !u!114 &6287374799008927902
@@ -121,4 +122,5 @@ MonoBehaviour:
   fightRange: 10
   leaveFightDelay: 4
   checkInterval: 0.2
+  followMuffle: 0.6
   syncExploreAndFight: 0

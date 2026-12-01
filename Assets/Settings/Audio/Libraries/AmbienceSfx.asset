@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d059f9ab77dd244a81e32cc97e71225, type: 3}
+  m_Name: AmbienceSfx
+  m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundLibrary
+  extraSounds:
+  - name: Wind
+    sound: {fileID: 11400000, guid: c01816528c727674c98774c3c72d7565, type: 2}
+  - name: Insects
+    sound: {fileID: 11400000, guid: d2a6ee8ec05c30845a9ea2772ff9d953, type: 2}
+  - name: Stream
+    sound: {fileID: 11400000, guid: 9e3066fbf64a620429d1293d64e445b2, type: 2}
+  - name: Birdsong
+    sound: {fileID: 11400000, guid: aa506c243c40a9a4db5feacfc596fe36, type: 2}

@@ -26,3 +26,5 @@ MonoBehaviour:
   loop: 0
   maxInstances: 1
   minRetriggerInterval: 0.1
+  canBeMuffled: 0
+  reverbSend: 0

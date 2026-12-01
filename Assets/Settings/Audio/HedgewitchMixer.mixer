@@ -33,6 +33,20 @@ AudioMixerEffectController:
   m_SendTarget: {fileID: 0}
   m_EnableWetMix: 0
   m_Bypass: 0
+--- !u!244 &-7774656938088615028
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: 1ce70ea7734dbb0488dc84bbad2e235c
+  m_EffectName: Attenuation
+  m_MixLevel: f4c858d708675664c8e89f37a676ad2f
+  m_Parameters: []
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
 --- !u!244 &-5950736979715011647
 AudioMixerEffectController:
   m_ObjectHideFlags: 3
@@ -137,6 +151,8 @@ AudioMixerController:
   m_EnableSuspend: 1
   m_UpdateMode: 0
   m_ExposedParameters:
+  - guid: 455aa40c7745f3b4297fa5ce0de5d855
+    name: AmbienceVolume
   - guid: 7c7d3d39a384bc149bf83a86828166f2
     name: EnemiesVolume
   - guid: 9dcab5e8cc73a6e4c920e3ba612d8f42
@@ -163,6 +179,7 @@ AudioMixerController:
     - a516f9b26c9fd504ca55d31d1cde30d2
     - fc51e502ba8eab443900475698dbacdb
     - b542a343d43b6f5488ee709e6ebcc755
+    - f68137f02a0de514c9c8a4a40bc654a1
     name: View
   m_CurrentViewIndex: 0
   m_TargetSnapshot: {fileID: 24500006}
@@ -180,6 +197,7 @@ AudioMixerGroupController:
   - {fileID: -5151070870328419929}
   - {fileID: -2620354223324061430}
   - {fileID: -9098401602160119054}
+  - {fileID: 8859048181797692638}
   m_Volume: 9dcab5e8cc73a6e4c920e3ba612d8f42
   m_Pitch: 45a1ac95cadecd6499dfe0a9940371f0
   m_Send: 00000000000000000000000000000000
@@ -323,6 +341,25 @@ AudioMixerGroupController:
   m_Send: 00000000000000000000000000000000
   m_Effects:
   - {fileID: 3259844416815263459}
+  m_UserColorIndex: 0
+  m_Mute: 0
+  m_Solo: 0
+  m_BypassEffects: 0
+--- !u!243 &8859048181797692638
+AudioMixerGroupController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Ambience
+  m_AudioMixer: {fileID: 24100000}
+  m_GroupID: f68137f02a0de514c9c8a4a40bc654a1
+  m_Children: []
+  m_Volume: 455aa40c7745f3b4297fa5ce0de5d855
+  m_Pitch: afbd2b08a7c8c4e4ca1458b70f45be08
+  m_Send: 00000000000000000000000000000000
+  m_Effects:
+  - {fileID: -7774656938088615028}
   m_UserColorIndex: 0
   m_Mute: 0
   m_Solo: 0

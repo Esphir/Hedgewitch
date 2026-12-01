@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e1be34afed3a6c4fa2ed03d88a32c5f, type: 3}
   m_Name: PlayerSfx
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.PlayerSfx
+  extraSounds:
+  - name: LowHealthWarning
+    sound: {fileID: 11400000, guid: 0f6acc2e82fd5eb4b871597956d9769c, type: 2}
   footsteps: {fileID: 11400000, guid: 0323520d40c3b0f42ae17bc568c35241, type: 2}
   dash: {fileID: 11400000, guid: f136fd428d0aba14c9c4e52ce1fb9086, type: 2}
   openInventory: {fileID: 11400000, guid: 3212426af9b040e458af523e9632028e, type: 2}
