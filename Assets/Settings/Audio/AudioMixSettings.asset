@@ -12,24 +12,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f212b3c3f6a3a5a4a8413dafa9722c3d, type: 3}
   m_Name: AudioMixSettings
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.AudioMixSettings
-  busLevels:
-  - bus: 0
+  buses:
+  - name: Master
+    parent: 
     decibels: 0
-  - bus: 1
+  - name: Music
+    parent: Master
     decibels: 0
-  - bus: 2
+  - name: SFX
+    parent: Master
     decibels: 0
-  - bus: 3
+  - name: UI
+    parent: Master
     decibels: 0
-  - bus: 4
+  - name: VO
+    parent: Master
     decibels: 0
-  - bus: 5
+  - name: Ambience
+    parent: Master
     decibels: 0
-  - bus: 6
+  - name: Player
+    parent: SFX
     decibels: 0
-  - bus: 7
+  - name: Weapons
+    parent: SFX
     decibels: 0
-  - bus: 8
+  - name: Enemies
+    parent: SFX
     decibels: 0
   muffledCutoff: 700
   reverbBlendTime: 0.6
