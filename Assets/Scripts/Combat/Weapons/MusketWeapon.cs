@@ -1,12 +1,93 @@
-// Flintlock musket with an ignition delay one hard shot and a long reload
+// Flintlock musket with an ignition delay and a reload that fires a long shot a lobbed blast or a spray
 using System;
 using UnityEngine;
 
 namespace Hedgewitch.Combat
 {
+    // Lob and spray are meant to be unlocked by upgrades and for now are picked by hand
+    public enum MusketMode
+    {
+        LongShot,
+        Lob,
+        Spray
+    }
+
+    [Serializable]
+    public class MusketLobSettings
+    {
+        [Tooltip("Damage at the centre of the blast.")]
+        [Min(0f)] public float damage = 30f;
+
+        [Tooltip("Radius of the blast in metres.")]
+        [Min(0.1f)] public float blastRadius = 3f;
+
+        [Tooltip("Fraction of the damage dealt at the very edge of the blast.")]
+        [Range(0f, 1f)] public float edgeDamage = 0.4f;
+
+        [Tooltip("Horizontal speed given to whatever is caught, in m/s.")]
+        [Min(0f)] public float knockback = 5f;
+
+        [Tooltip("Upward speed given to whatever is caught, in m/s.")]
+        [Min(0f)] public float launch = 3f;
+
+        [Tooltip("Seconds the target loses control.")]
+        [Min(0f)] public float stagger = 0.6f;
+
+        [Tooltip("Farthest the shell can be thrown, in metres.")]
+        [Min(1f)] public float maxRange = 14f;
+
+        [Tooltip("Closest the shell lands, in metres, so it never bursts at the witch's feet.")]
+        [Min(0f)] public float minRange = 2.5f;
+
+        [Tooltip("Height of the arc at its peak, in metres.")]
+        [Min(0f)] public float arcHeight = 4f;
+
+        [Tooltip("How fast the shell covers ground, in m/s.")]
+        [Min(1f)] public float flightSpeed = 16f;
+
+        [Min(0.05f)] public float reloadTime = 2.2f;
+
+        [Tooltip("Speed a 1 kg loose prop is thrown at by the blast, in m/s.")]
+        [Min(0f)] public float propImpact = 10f;
+    }
+
+    [Serializable]
+    public class MusketSpraySettings
+    {
+        [Tooltip("Pellets in each shot.")]
+        [Min(1)] public int pellets = 7;
+
+        [Tooltip("Total width of the cone in degrees.")]
+        [Range(0f, 120f)] public float coneAngle = 40f;
+
+        [Tooltip("Random wobble added to each pellet in degrees.")]
+        [Range(0f, 15f)] public float wobble = 3f;
+
+        [Tooltip("Damage per pellet.")]
+        [Min(0f)] public float damage = 8f;
+
+        [Min(1f)] public float range = 9f;
+
+        [Min(1f)] public float pelletSpeed = 55f;
+
+        [Min(0.001f)] public float pelletRadius = 0.08f;
+
+        [Tooltip("Horizontal speed each pellet gives whatever it hits, in m/s.")]
+        [Min(0f)] public float knockback = 1.5f;
+
+        [Tooltip("Seconds the target loses control.")]
+        [Min(0f)] public float stagger = 0.25f;
+
+        [Min(0.05f)] public float reloadTime = 1.3f;
+    }
+
     public class MusketWeapon : Weapon
     {
-        [Header("Shot")]
+        [Header("Mode")]
+        [Tooltip("Which shot the trigger fires. Use the buttons at the top of the Inspector to switch while testing.")]
+        [SerializeField] private MusketMode mode = MusketMode.LongShot;
+
+        [Header("Long Shot")]
         [Min(0f)] [SerializeField] private float damage = 40f;
 
         [Tooltip("Horizontal speed given to whatever is hit, in m/s.")]
@@ -35,10 +116,17 @@ namespace Hedgewitch.Combat
 
         [SerializeField] private LayerMask hitLayers = ~0;
 
+        [Header("Lob")]
+        [SerializeField] private MusketLobSettings lob = new MusketLobSettings();
+
+        [Header("Spray")]
+        [SerializeField] private MusketSpraySettings spray = new MusketSpraySettings();
+
         [Header("Timing")]
         [Tooltip("Delay between pulling the trigger and the shot: the flash in the pan.")]
         [Min(0f)] [SerializeField] private float ignitionDelay = 0.08f;
 
+        [Tooltip("Reload for the long shot. Lob and spray have their own.")]
         [Min(0.05f)] [SerializeField] private float reloadTime = 1.6f;
 
         [Tooltip("Keep reloading while another weapon is in hand.")]
@@ -108,6 +196,28 @@ namespace Hedgewitch.Combat
             set => reloadTime = Mathf.Max(0.05f, value);
         }
 
+        public MusketMode Mode
+        {
+            get => mode;
+            set
+            {
+                if (mode == value)
+                {
+                    return;
+                }
+
+                mode = value;
+                ModeChanged?.Invoke(this);
+            }
+        }
+
+        public MusketLobSettings Lob => lob;
+
+        public MusketSpraySettings Spray => spray;
+
+        // Reload time of the mode in hand
+        public float CurrentReloadTime => mode == MusketMode.Lob ? lob.reloadTime : mode == MusketMode.Spray ? spray.reloadTime : reloadTime;
+
         public float ProjectileSpeed
         {
             get => projectileSpeed;
@@ -124,6 +234,8 @@ namespace Hedgewitch.Combat
         public event Action<MusketWeapon, MusketBall> BallLaunched;
         public event Action<MusketWeapon> DryFired;
         public event Action<MusketWeapon> Reloaded;
+        public event Action<MusketWeapon> ModeChanged;
+        public event Action<MusketWeapon, MusketShell> ShellLaunched;
 
         protected override void Awake()
         {
@@ -162,7 +274,7 @@ namespace Hedgewitch.Combat
             float speed = Stats.AttackSpeedMultiplier;
             ignitionTimer = ignitionDelay / speed;
 
-            Vector3 facing = ShotFacing(MuzzlePosition(), out _, out _);
+            Vector3 facing = mode == MusketMode.Lob ? LobFacing(LobTarget()) : ShotFacing(MuzzlePosition(), out _, out _);
             ICombatMotor motor = Motor;
             if (motor != null)
             {
@@ -208,7 +320,7 @@ namespace Hedgewitch.Combat
 
             if (!loaded && ignitionTimer < 0f && (IsEquipped || reloadWhileHolstered))
             {
-                reloadProgress += deltaTime * Stats.ReloadSpeedMultiplier / reloadTime;
+                reloadProgress += deltaTime * Stats.ReloadSpeedMultiplier / Mathf.Max(0.05f, CurrentReloadTime);
                 if (reloadProgress >= 1f)
                 {
                     Reload();
@@ -256,17 +368,22 @@ namespace Hedgewitch.Combat
             }
 
             WeaponStats stats = Stats;
-            int shots = 1 + stats.ExtraShots;
             float range = maxRange * stats.RangeMultiplier;
 
             LastAimTarget = hasTarget ? target : sweepStart + direction * range;
             LastCursorPoint = hasTarget ? Aim.AimPoint : LastAimTarget;
 
-            for (int i = 0; i < shots; i++)
+            switch (mode)
             {
-                float angle = (i - (shots - 1) * 0.5f) * extraShotSpread;
-                Vector3 shotDirection = Quaternion.AngleAxis(angle, Vector3.up) * direction;
-                SpawnBall(origin, sweepStart, shotDirection, range);
+                case MusketMode.Lob:
+                    facing = FireLob(origin, stats);
+                    break;
+                case MusketMode.Spray:
+                    FireSpray(origin, sweepStart, direction, stats);
+                    break;
+                default:
+                    FireLongShot(origin, sweepStart, direction, range, stats);
+                    break;
             }
 
             ICombatMotor motor = Motor;
@@ -384,7 +501,142 @@ namespace Hedgewitch.Combat
             return new Vector3(owner.x, muzzlePosition.y, owner.z);
         }
 
-        private void SpawnBall(Vector3 origin, Vector3 sweepStart, Vector3 direction, float range)
+        private void FireLongShot(Vector3 origin, Vector3 sweepStart, Vector3 direction, float range, WeaponStats stats)
+        {
+            int shots = 1 + stats.ExtraShots;
+            for (int i = 0; i < shots; i++)
+            {
+                float angle = (i - (shots - 1) * 0.5f) * extraShotSpread;
+                Vector3 shotDirection = Quaternion.AngleAxis(angle, Vector3.up) * direction;
+                SpawnBall(origin, sweepStart, shotDirection, range, projectileSpeed, projectileRadius, damage, knockback, stagger);
+            }
+        }
+
+        // Pellets fan evenly across the cone with a little wobble each
+        private void FireSpray(Vector3 origin, Vector3 sweepStart, Vector3 direction, WeaponStats stats)
+        {
+            int pellets = Mathf.Max(1, spray.pellets + stats.ExtraShots);
+            float range = spray.range * stats.RangeMultiplier;
+            for (int i = 0; i < pellets; i++)
+            {
+                float spread = pellets > 1 ? Mathf.Lerp(-0.5f, 0.5f, i / (float)(pellets - 1)) * spray.coneAngle : 0f;
+                float angle = spread + UnityEngine.Random.Range(-spray.wobble, spray.wobble);
+                Vector3 shotDirection = Quaternion.AngleAxis(angle, Vector3.up) * direction;
+                SpawnBall(origin, sweepStart, shotDirection, range, spray.pelletSpeed, spray.pelletRadius, spray.damage, spray.knockback, spray.stagger);
+            }
+        }
+
+        // Extra shots land beside the first along a line across the throw
+        private Vector3 FireLob(Vector3 origin, WeaponStats stats)
+        {
+            Vector3 target = LobTarget();
+            Vector3 facing = LobFacing(target);
+            Vector3 across = Vector3.Cross(Vector3.up, facing);
+            int shells = 1 + stats.ExtraShots;
+
+            for (int i = 0; i < shells; i++)
+            {
+                Vector3 landing = target + across * ((i - (shells - 1) * 0.5f) * lob.blastRadius);
+                Vector3 flat = landing - origin;
+                flat.y = 0f;
+                float seconds = flat.magnitude / Mathf.Max(1f, lob.flightSpeed);
+
+                MusketShell shell = MusketShell.CreateDefault(projectileMaterial);
+                shell.Launch(origin, landing, seconds, lob.arcHeight, projectileRadius * 1.5f, hitLayers, OwnerRoot, point => HandleBlast(point, stats));
+                ShellLaunched?.Invoke(this, shell);
+            }
+
+            LastAimTarget = target;
+            LastCursorPoint = target;
+            return facing;
+        }
+
+        // The ground under the cursor kept between the lob's shortest and longest throw
+        private Vector3 LobTarget()
+        {
+            Transform owner = OwnerRoot;
+            Vector3 feet = new Vector3(owner.position.x, FeetHeight(), owner.position.z);
+            Vector3 point = feet + owner.forward * lob.maxRange;
+
+            ICombatAim aim = Aim;
+            if (aim != null && aim.HasAim)
+            {
+                point = aim.TryGetAimSurface(out Vector3 surface, out _) ? surface : aim.AimPointAtHeight(feet.y);
+            }
+
+            Vector3 flat = point - feet;
+            flat.y = 0f;
+            float distance = flat.magnitude;
+            float longest = lob.maxRange * Stats.RangeMultiplier;
+            float shortest = Mathf.Min(lob.minRange, longest);
+            Vector3 heading = distance > 0.01f ? flat / distance : FlatAimDirection(feet);
+            float clamped = Mathf.Clamp(distance, shortest, longest);
+            Vector3 landing = feet + heading * clamped;
+            landing.y = distance > 0.01f && Mathf.Approximately(clamped, distance) ? point.y : feet.y;
+            return landing;
+        }
+
+        private Vector3 LobFacing(Vector3 target)
+        {
+            Vector3 flat = target - OwnerRoot.position;
+            flat.y = 0f;
+            return flat.sqrMagnitude > 0.01f ? flat.normalized : FlatAimDirection(OwnerRoot.position);
+        }
+
+        // Damage falls off from the centre and everything caught is thrown outward
+        private void HandleBlast(Vector3 point, WeaponStats stats)
+        {
+            MusketShell.ShowBlast(point, lob.blastRadius, projectileMaterial);
+
+            Collider[] caught = Physics.OverlapSphere(point, lob.blastRadius, hitLayers, QueryTriggerInteraction.Ignore);
+            System.Collections.Generic.HashSet<IDamageable> struck = new System.Collections.Generic.HashSet<IDamageable>();
+            System.Collections.Generic.HashSet<Rigidbody> pushed = new System.Collections.Generic.HashSet<Rigidbody>();
+            Transform owner = OwnerRoot;
+
+            foreach (Collider collider in caught)
+            {
+                if (collider == null || IsPartOf(collider.transform, owner))
+                {
+                    continue;
+                }
+
+                Vector3 nearest = collider.ClosestPoint(point);
+                Vector3 away = collider.bounds.center - point;
+                away.y = 0f;
+                Vector3 direction = away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward;
+                float closeness = 1f - Mathf.Clamp01(Vector3.Distance(nearest, point) / lob.blastRadius);
+
+                IDamageable target = collider.GetComponentInParent<IDamageable>();
+                if (target != null)
+                {
+                    if (target.IsAlive && struck.Add(target))
+                    {
+                        DealDamage(target, new DamageInfo
+                        {
+                            Amount = lob.damage * Mathf.Lerp(lob.edgeDamage, 1f, closeness) * stats.DamageMultiplier,
+                            Point = nearest,
+                            Direction = direction,
+                            Knockback = lob.knockback * stats.KnockbackMultiplier,
+                            Launch = lob.launch * stats.KnockbackMultiplier,
+                            Stagger = lob.stagger,
+                            Tags = DamageTags.Ranged
+                        });
+                    }
+
+                    continue;
+                }
+
+                Rigidbody prop = collider.attachedRigidbody;
+                if (prop != null && !prop.isKinematic && pushed.Add(prop))
+                {
+                    float scale = 1f / Mathf.Max(1f, Mathf.Sqrt(prop.mass));
+                    prop.WakeUp();
+                    prop.AddForce((direction + Vector3.up * 0.5f) * (lob.propImpact * scale * Mathf.Lerp(0.4f, 1f, closeness)), ForceMode.VelocityChange);
+                }
+            }
+        }
+
+        private void SpawnBall(Vector3 origin, Vector3 sweepStart, Vector3 direction, float range, float speed, float radius, float hitDamage, float hitKnockback, float hitStagger)
         {
             MusketBall ball = projectilePrefab != null
                 ? Instantiate(projectilePrefab)
@@ -394,17 +646,17 @@ namespace Hedgewitch.Combat
                 origin,
                 sweepStart,
                 direction,
-                projectileSpeed,
+                speed,
                 range,
-                projectileRadius,
+                radius,
                 hitLayers,
                 OwnerRoot,
-                HandleBallHit);
+                (hit, travel) => HandleBallHit(hit, travel, hitDamage, hitKnockback, hitStagger));
 
             BallLaunched?.Invoke(this, ball);
         }
 
-        private void HandleBallHit(RaycastHit hit, Vector3 direction)
+        private void HandleBallHit(RaycastHit hit, Vector3 direction, float hitDamage, float hitKnockback, float hitStagger)
         {
             IDamageable target = hit.collider != null ? hit.collider.GetComponentInParent<IDamageable>() : null;
             WeaponStats stats = Stats;
@@ -413,12 +665,12 @@ namespace Hedgewitch.Combat
             {
                 DealDamage(target, new DamageInfo
                 {
-                    Amount = damage * stats.DamageMultiplier,
+                    Amount = hitDamage * stats.DamageMultiplier,
                     Point = hit.point,
                     Direction = direction,
-                    Knockback = knockback * stats.KnockbackMultiplier,
+                    Knockback = hitKnockback * stats.KnockbackMultiplier,
                     Launch = 0f,
-                    Stagger = stagger,
+                    Stagger = hitStagger,
                     Tags = DamageTags.Ranged
                 });
                 return;
