@@ -3,6 +3,7 @@
     "rootNamespace": "Hedgewitch.Combat",
     "references": [
         "Hedgewitch.Vacuum",
+        "AudioStudio",
         "Hedgewitch.Audio",
         "Unity.InputSystem"
     ],

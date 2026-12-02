@@ -1,5 +1,6 @@
 // Vacuum sounds and the timing of its start and stop sequence
 using UnityEngine;
+using AudioStudio;
 
 namespace Hedgewitch.Audio
 {
@@ -10,7 +11,7 @@ namespace Hedgewitch.Audio
         [SerializeField] private SoundEvent powerOn;
 
         [Tooltip("Must have Loop ticked. Runs while the vacuum is sucking.")]
-        [SerializeField] private SoundEvent runningLoop;
+        [LoopingSlot] [SerializeField] private SoundEvent runningLoop;
 
         [Tooltip("Played once per object swallowed.")]
         [SerializeField] private SoundEvent suckUpObject;

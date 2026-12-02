@@ -3,6 +3,7 @@ using UnityEngine;
 using Hedgewitch.Combat;
 using Hedgewitch.Vacuum;
 using Hedgewitch.Vacuum.Enemies;
+using AudioStudio;
 
 namespace Hedgewitch.Audio.Hooks
 {

@@ -13,6 +13,8 @@ using Hedgewitch.Combat.Demo;
 using Hedgewitch.Combat.EditorTools;
 using Hedgewitch.Combat.Testing;
 using Hedgewitch.Vacuum.Demo;
+using AudioStudio;
+using AudioStudio.EditorTools;
 
 namespace Hedgewitch.Moors.EditorTools
 {
@@ -70,7 +72,7 @@ namespace Hedgewitch.Moors.EditorTools
 
             BuildRules(player, start, scatter);
 
-            PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(AudioAssetSetup.SystemPrefabPath), scene);
+            PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(AudioStudioSetup.SystemPrefabPath), scene);
             new GameObject("Music Cue (Level)").AddComponent<MusicCue>();
             new GameObject("Combat Debug HUD").AddComponent<CombatDebugHud>();
 

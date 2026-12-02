@@ -1,5 +1,6 @@
 // Broom sounds for equipping swinging and landing hits
 using UnityEngine;
+using AudioStudio;
 
 namespace Hedgewitch.Audio
 {

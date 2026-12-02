@@ -1,0 +1,21 @@
+{
+  "name": "com.esphir.audiostudio",
+  "version": "1.0.0",
+  "displayName": "Audio Studio",
+  "description": "Sound events, libraries, a mixer with per project buses, music crossfades, low health muffle, room reverb areas, nature ambience emitters and the Audio Studio window for tuning it all while the game plays. Swappable for Wwise through one backend interface.",
+  "unity": "6000.5",
+  "author": {
+    "name": "Esphir"
+  },
+  "keywords": [
+    "audio",
+    "sound",
+    "music",
+    "mixer",
+    "reverb",
+    "ambience"
+  ],
+  "dependencies": {
+    "com.unity.modules.audio": "1.0.0"
+  }
+}

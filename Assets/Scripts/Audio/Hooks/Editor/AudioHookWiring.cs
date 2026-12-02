@@ -5,6 +5,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Hedgewitch.Audio.EditorTools;
 using Hedgewitch.Vacuum.Enemies;
+using AudioStudio;
+using AudioStudio.EditorTools;
 
 namespace Hedgewitch.Audio.Hooks.EditorTools
 {
@@ -16,7 +18,7 @@ namespace Hedgewitch.Audio.Hooks.EditorTools
         [MenuItem("Tools/Hedgewitch/Audio/Wire Audio Hooks")]
         public static void WireAll()
         {
-            AudioAssetSetup.SetUpAll();
+            HedgewitchAudioSetup.SetUpAll();
             WirePlayerPrefab();
             WireScene(DemoScenePath);
             AssetDatabase.SaveAssets();
@@ -28,14 +30,14 @@ namespace Hedgewitch.Audio.Hooks.EditorTools
             GameObject contents = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
             try
             {
-                PlayerAudio player = AudioAssetSetup.GetOrAdd<PlayerAudio>(contents);
-                AssignIfEmpty(player, "sounds", AudioAssetSetup.LoadLibrary<PlayerSfx>("PlayerSfx"));
+                PlayerAudio player = AudioStudioSetup.GetOrAdd<PlayerAudio>(contents);
+                AssignIfEmpty(player, "sounds", AudioStudioSetup.LoadLibrary<PlayerSfx>("PlayerSfx"));
                 AssignIfEmpty(player, "lowHealth", AssetDatabase.LoadAssetAtPath<LowHealthAudio>(AudioEffectsSetup.LowHealthPath));
 
-                WeaponAudio weapons = AudioAssetSetup.GetOrAdd<WeaponAudio>(contents);
-                AssignIfEmpty(weapons, "broom", AudioAssetSetup.LoadLibrary<BroomSfxProfile>("BroomSfx"));
-                AssignIfEmpty(weapons, "gun", AudioAssetSetup.LoadLibrary<GunSfxProfile>("GunSfx"));
-                AssignIfEmpty(weapons, "vacuum", AudioAssetSetup.LoadLibrary<VacuumSfxProfile>("VacuumSfx"));
+                WeaponAudio weapons = AudioStudioSetup.GetOrAdd<WeaponAudio>(contents);
+                AssignIfEmpty(weapons, "broom", AudioStudioSetup.LoadLibrary<BroomSfxProfile>("BroomSfx"));
+                AssignIfEmpty(weapons, "gun", AudioStudioSetup.LoadLibrary<GunSfxProfile>("GunSfx"));
+                AssignIfEmpty(weapons, "vacuum", AudioStudioSetup.LoadLibrary<VacuumSfxProfile>("VacuumSfx"));
 
                 PrefabUtility.SaveAsPrefabAsset(contents, PlayerPrefabPath);
             }
@@ -48,7 +50,7 @@ namespace Hedgewitch.Audio.Hooks.EditorTools
         public static void WireScene(string scenePath)
         {
             Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-            EnemySfxProfile basic = AudioAssetSetup.LoadLibrary<EnemySfxProfile>("EnemySfx_Basic");
+            EnemySfxProfile basic = AudioStudioSetup.LoadLibrary<EnemySfxProfile>("EnemySfx_Basic");
 
             foreach (BasicEnemyAgent enemy in Object.FindObjectsByType<BasicEnemyAgent>(FindObjectsInactive.Include))
             {
@@ -63,7 +65,7 @@ namespace Hedgewitch.Audio.Hooks.EditorTools
 
             if (Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include) == null)
             {
-                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AudioAssetSetup.SystemPrefabPath);
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AudioStudioSetup.SystemPrefabPath);
                 PrefabUtility.InstantiatePrefab(prefab, scene);
             }
 

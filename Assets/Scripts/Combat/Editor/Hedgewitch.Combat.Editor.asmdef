@@ -4,7 +4,9 @@
     "references": [
         "Hedgewitch.Combat",
         "Hedgewitch.Vacuum",
+        "AudioStudio",
         "Hedgewitch.Audio",
+        "AudioStudio.Editor",
         "Hedgewitch.Audio.Editor",
         "Hedgewitch.Audio.Hooks",
         "Unity.AI.Navigation",

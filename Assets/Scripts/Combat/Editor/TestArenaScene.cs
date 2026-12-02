@@ -12,6 +12,8 @@ using Hedgewitch.Audio.EditorTools;
 using Hedgewitch.Combat.Demo;
 using Hedgewitch.Combat.Testing;
 using Hedgewitch.Vacuum.Demo;
+using AudioStudio;
+using AudioStudio.EditorTools;
 
 namespace Hedgewitch.Combat.EditorTools
 {
@@ -60,7 +62,7 @@ namespace Hedgewitch.Combat.EditorTools
             Instance(BruiserPrefabPath, scene, new Vector3(-14f, 1.1f, 12f), null).name = "Bruiser A";
             Instance(BruiserPrefabPath, scene, new Vector3(14f, 1.1f, 4f), null).name = "Bruiser B";
 
-            Instance(AudioAssetSetup.SystemPrefabPath, scene, Vector3.zero, null);
+            Instance(AudioStudioSetup.SystemPrefabPath, scene, Vector3.zero, null);
             new GameObject("Music Cue (Level)").AddComponent<MusicCue>();
             new GameObject("Combat Debug HUD").AddComponent<CombatDebugHud>();
 
@@ -222,7 +224,7 @@ namespace Hedgewitch.Combat.EditorTools
         private static void BakeNavMesh(NavMeshSurface surface)
         {
             surface.BuildNavMesh();
-            AudioAssetSetup.EnsureFolder(NavMeshFolder);
+            AudioStudioSetup.EnsureFolder(NavMeshFolder);
             AssetDatabase.DeleteAsset(NavMeshPath);
             AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
             EditorUtility.SetDirty(surface);

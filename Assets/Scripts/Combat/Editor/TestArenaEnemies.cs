@@ -7,6 +7,8 @@ using Hedgewitch.Audio;
 using Hedgewitch.Audio.EditorTools;
 using Hedgewitch.Audio.Hooks;
 using Hedgewitch.Vacuum.Enemies;
+using AudioStudio;
+using AudioStudio.EditorTools;
 
 namespace Hedgewitch.Combat.EditorTools
 {
@@ -24,7 +26,7 @@ namespace Hedgewitch.Combat.EditorTools
         [MenuItem("Tools/Hedgewitch/Test Arena/Build Enemy Prefabs", false, 61)]
         public static void EnsureEnemyPrefabs()
         {
-            AudioAssetSetup.SetUpAll();
+            HedgewitchAudioSetup.SetUpAll();
             EnsureBruiserPrefab();
             EnsureBasicEnemyPrefab();
             AssetDatabase.SaveAssets();
@@ -39,7 +41,7 @@ namespace Hedgewitch.Combat.EditorTools
                 return existing;
             }
 
-            AudioAssetSetup.EnsureFolder(EnemyPrefabFolder);
+            AudioStudioSetup.EnsureFolder(EnemyPrefabFolder);
             GameObject root = new GameObject("Bruiser");
             try
             {
@@ -92,7 +94,7 @@ namespace Hedgewitch.Combat.EditorTools
 
                 EnemyAudio audio = root.AddComponent<EnemyAudio>();
                 SerializedObject audioData = new SerializedObject(audio);
-                audioData.FindProperty("profile").objectReferenceValue = AudioAssetSetup.LoadLibrary<EnemySfxProfile>("EnemySfx_Bruiser");
+                audioData.FindProperty("profile").objectReferenceValue = AudioStudioSetup.LoadLibrary<EnemySfxProfile>("EnemySfx_Bruiser");
                 audioData.FindProperty("strideLength").floatValue = 1.5f;
                 audioData.ApplyModifiedPropertiesWithoutUndo();
 
@@ -113,7 +115,7 @@ namespace Hedgewitch.Combat.EditorTools
                 return existing;
             }
 
-            AudioAssetSetup.EnsureFolder(EnemyPrefabFolder);
+            AudioStudioSetup.EnsureFolder(EnemyPrefabFolder);
             var setup = EditorSceneManager.GetSceneManagerSetup();
             EditorSceneManager.OpenScene(DemoScenePath, OpenSceneMode.Single);
             try

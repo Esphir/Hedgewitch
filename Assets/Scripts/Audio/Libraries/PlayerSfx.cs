@@ -1,5 +1,6 @@
 // Sounds made by the witch herself
 using UnityEngine;
+using AudioStudio;
 
 namespace Hedgewitch.Audio
 {

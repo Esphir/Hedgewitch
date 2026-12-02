@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Hedgewitch.Audio;
+using AudioStudio;
 
 namespace Hedgewitch.Combat
 {

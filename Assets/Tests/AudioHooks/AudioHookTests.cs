@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Hedgewitch.Combat;
 using Hedgewitch.Vacuum;
+using AudioStudio;
 
 namespace Hedgewitch.Audio.Hooks.Tests
 {
@@ -49,7 +50,7 @@ namespace Hedgewitch.Audio.Hooks.Tests
             loopVoices.ForEach(v => v.Playing = false);
         }
 
-        public void SetBusVolume(AudioBus bus, float linear)
+        public void SetBusVolume(string bus, float linear)
         {
         }
 

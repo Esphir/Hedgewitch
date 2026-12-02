@@ -1,7 +1,9 @@
 {
     "name": "Hedgewitch.Audio",
     "rootNamespace": "Hedgewitch.Audio",
-    "references": [],
+    "references": [
+        "AudioStudio"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

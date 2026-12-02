@@ -6,7 +6,9 @@
         "Hedgewitch.Combat",
         "Hedgewitch.Combat.Editor",
         "Hedgewitch.Vacuum",
+        "AudioStudio",
         "Hedgewitch.Audio",
+        "AudioStudio.Editor",
         "Hedgewitch.Audio.Editor",
         "Unity.AI.Navigation",
         "Unity.InputSystem"

@@ -1,5 +1,6 @@
 // Musket sounds for equipping shooting reloading and dry fire
 using UnityEngine;
+using AudioStudio;
 
 namespace Hedgewitch.Audio
 {

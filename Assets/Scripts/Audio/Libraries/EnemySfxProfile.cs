@@ -1,5 +1,6 @@
 // Sounds for one enemy type and assigned on that enemy so new types only need a new asset
 using UnityEngine;
+using AudioStudio;
 
 namespace Hedgewitch.Audio
 {

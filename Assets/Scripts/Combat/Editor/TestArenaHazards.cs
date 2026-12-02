@@ -4,6 +4,8 @@ using UnityEditor;
 using UnityEngine;
 using Hedgewitch.Audio;
 using Hedgewitch.Audio.EditorTools;
+using AudioStudio;
+using AudioStudio.EditorTools;
 
 namespace Hedgewitch.Combat.EditorTools
 {
@@ -13,8 +15,8 @@ namespace Hedgewitch.Combat.EditorTools
         public const string ThornsPrefabPath = HazardPrefabFolder + "/Thorns.prefab";
         public const string ThornHedgePrefabPath = HazardPrefabFolder + "/ThornHedge.prefab";
         public const float ThornTileSize = 2f;
-        private const string HazardLibraryPath = AudioAssetSetup.LibrariesRoot + "/HazardSfx.asset";
-        private const string ThornsHitEventPath = AudioAssetSetup.EventsRoot + "/Hazard/Hazard_Thorns_Hit.asset";
+        private static string HazardLibraryPath => AudioStudioSetup.LibrariesRoot + "/HazardSfx.asset";
+        private static string ThornsHitEventPath => AudioStudioSetup.EventsRoot + "/Hazard/Hazard_Thorns_Hit.asset";
         private const int NotWalkableArea = 1;
 
         [MenuItem("Tools/Hedgewitch/Test Arena/Build Hazard Prefabs", false, 62)]
@@ -32,11 +34,11 @@ namespace Hedgewitch.Combat.EditorTools
             SoundEvent sound = AssetDatabase.LoadAssetAtPath<SoundEvent>(ThornsHitEventPath);
             if (sound == null)
             {
-                AudioAssetSetup.EnsureFolder(System.IO.Path.GetDirectoryName(ThornsHitEventPath).Replace('\\', '/'));
+                AudioStudioSetup.EnsureFolder(System.IO.Path.GetDirectoryName(ThornsHitEventPath).Replace('\\', '/'));
                 sound = ScriptableObject.CreateInstance<SoundEvent>();
                 AssetDatabase.CreateAsset(sound, ThornsHitEventPath);
                 SerializedObject data = new SerializedObject(sound);
-                data.FindProperty("output").objectReferenceValue = AudioAssetSetup.FindGroup(AudioAssetSetup.EnsureMixer(), "SFX");
+                data.FindProperty("output").objectReferenceValue = AudioStudioSetup.FindGroup(AudioStudioSetup.EnsureMixer(), "SFX");
                 data.FindProperty("maxInstances").intValue = 3;
                 data.FindProperty("minRetriggerInterval").floatValue = 0.1f;
                 data.FindProperty("pitchVariation").floatValue = 1f;
@@ -67,7 +69,7 @@ namespace Hedgewitch.Combat.EditorTools
                 return;
             }
 
-            AudioAssetSetup.EnsureFolder(HazardPrefabFolder);
+            AudioStudioSetup.EnsureFolder(HazardPrefabFolder);
             Material leaves = EnsureLitMaterial("ThornLeaves", new Color(0.16f, 0.27f, 0.13f), 0.1f);
             Material spikes = EnsureLitMaterial("ThornSpikes", new Color(0.42f, 0.3f, 0.2f), 0.25f);
 

@@ -2,7 +2,9 @@
     "name": "Hedgewitch.Audio.Editor.Tests",
     "rootNamespace": "Hedgewitch.Audio.Editor.Tests",
     "references": [
+        "AudioStudio",
         "Hedgewitch.Audio",
+        "AudioStudio.Editor",
         "Hedgewitch.Audio.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

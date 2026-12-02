@@ -1,5 +1,13 @@
 {
   "dependencies": {
+    "com.esphir.audiostudio": {
+      "version": "file:com.esphir.audiostudio",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.modules.audio": "1.0.0"
+      }
+    },
     "com.unity.ai.navigation": {
       "version": "2.0.14",
       "depth": 0,

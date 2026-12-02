@@ -2,6 +2,7 @@
     "name": "Hedgewitch.Audio.Hooks.Tests",
     "rootNamespace": "Hedgewitch.Audio.Hooks.Tests",
     "references": [
+        "AudioStudio",
         "Hedgewitch.Audio",
         "Hedgewitch.Audio.Hooks",
         "Hedgewitch.Combat",

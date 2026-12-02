@@ -2,6 +2,7 @@
 using UnityEngine;
 using Hedgewitch.Combat;
 using Hedgewitch.Vacuum.Demo;
+using AudioStudio;
 
 namespace Hedgewitch.Audio.Hooks
 {
