@@ -18,12 +18,13 @@ namespace Hedgewitch.Combat.EditorTools
         private const string MovesetPath = MovesetFolder + "/BroomMoveset.asset";
         private const string MaterialFolder = "Assets/Demo/Materials";
         private const string AirflowMaterialPath = MaterialFolder + "/VacuumAirflow.mat";
+        private const string PlayerPrefabPath = "Assets/Prefabs/Player/Player.prefab";
+        private const string GlovesPrefabPath = "Assets/Prefabs/Player/Weapons/Gloves.prefab";
 
         private const float RegularEnemyHealth = 60f;
         private const float StrongEnemyHealth = 120f;
         private const float StrongEnemyThreshold = 60f;
 
-        [MenuItem("Tools/Hedgewitch/Set Up Combat In Open Scene", false, 41)]
         public static void SetUpOpenScene()
         {
             Scene scene = SceneManager.GetActiveScene();
@@ -71,7 +72,7 @@ namespace Hedgewitch.Combat.EditorTools
             if (broom == null)
             {
                 broom = BuildBroom(weaponsRoot, moveset, materials);
-                log.Add("added the broom (light string on LMB, heavy string on RMB)");
+                log.Add("added the broom (sweep on LMB, stab on RMB, hold LMB to spin)");
             }
 
             MusketWeapon musket = root.GetComponentInChildren<MusketWeapon>(true);
@@ -81,11 +82,11 @@ namespace Hedgewitch.Combat.EditorTools
                 log.Add("added the musket");
             }
 
-            VacuumWeapon vacuumWeapon = root.GetComponentInChildren<VacuumWeapon>(true);
-            if (vacuumWeapon == null)
+            GlovesItem gloves = root.GetComponentInChildren<GlovesItem>(true);
+            if (gloves == null)
             {
-                vacuumWeapon = BuildVacuumWeapon(weaponsRoot, root);
-                log.Add("put the vacuum on the weapon belt");
+                gloves = BuildGloves(weaponsRoot, materials);
+                log.Add("added the utility gloves");
             }
 
             WeaponInventory inventory = root.GetComponent<WeaponInventory>();
@@ -97,10 +98,10 @@ namespace Hedgewitch.Combat.EditorTools
                 list.arraySize = 3;
                 list.GetArrayElementAtIndex(0).objectReferenceValue = broom;
                 list.GetArrayElementAtIndex(1).objectReferenceValue = musket;
-                list.GetArrayElementAtIndex(2).objectReferenceValue = vacuumWeapon;
+                list.GetArrayElementAtIndex(2).objectReferenceValue = gloves;
                 serialized.FindProperty("startingSlot").intValue = 0;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
-                log.Add("added WeaponInventory: 1 broom, 2 musket, 3 vacuum");
+                log.Add("added WeaponInventory: 1 broom, 2 musket, 3 gloves");
             }
 
             if (root.GetComponent<DemoPlayerCombatBridge>() == null)
@@ -214,6 +215,106 @@ namespace Hedgewitch.Combat.EditorTools
             serialized.FindProperty("trailMaterial").objectReferenceValue = materials.Trail;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return musket;
+        }
+
+        // Batch entry that fills new broom attacks and swaps the vacuum on the Player prefab belt for the gloves
+        public static void UpdatePlayerBelt()
+        {
+            List<string> log = new List<string>();
+            MeleeMoveset moveset = EnsureMoveset(log);
+            if (moveset.FillMissingAttacks())
+            {
+                EditorUtility.SetDirty(moveset);
+                log.Add("added the stab and spin to the broom moveset");
+            }
+
+            Materials materials = EnsureMaterials(log);
+            GameObject glovesPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GlovesPrefabPath);
+            if (glovesPrefab == null)
+            {
+                GameObject temp = new GameObject("Weapons");
+                GlovesItem built = BuildGloves(temp.transform, materials);
+                glovesPrefab = PrefabUtility.SaveAsPrefabAsset(built.gameObject, GlovesPrefabPath);
+                Object.DestroyImmediate(temp);
+                log.Add($"created {GlovesPrefabPath}");
+            }
+
+            GameObject root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
+            WeaponInventory inventory = root.GetComponent<WeaponInventory>();
+            GlovesItem gloves = root.GetComponentInChildren<GlovesItem>(true);
+            BroomWeapon broom = root.GetComponentInChildren<BroomWeapon>(true);
+            if (gloves == null && broom != null)
+            {
+                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(glovesPrefab, broom.transform.parent);
+                instance.name = "Gloves";
+                gloves = instance.GetComponent<GlovesItem>();
+                log.Add("put the gloves on the player");
+            }
+
+            if (inventory != null && gloves != null)
+            {
+                SerializedObject serialized = new SerializedObject(inventory);
+                SerializedProperty list = serialized.FindProperty("weapons");
+                if (list.arraySize < 3)
+                {
+                    list.arraySize = 3;
+                }
+
+                if (list.GetArrayElementAtIndex(2).objectReferenceValue != gloves)
+                {
+                    list.GetArrayElementAtIndex(2).objectReferenceValue = gloves;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                    log.Add("slot 3 is now the gloves");
+                }
+            }
+
+            // The vacuum stays on the player for its aim but is off the belt and out of sight
+            VacuumWeapon vacuum = root.GetComponentInChildren<VacuumWeapon>(true);
+            if (vacuum != null && vacuum.gameObject.activeSelf)
+            {
+                SerializedProperty visuals = new SerializedObject(vacuum).FindProperty("visuals");
+                for (int i = 0; i < visuals.arraySize; i++)
+                {
+                    GameObject visual = visuals.GetArrayElementAtIndex(i).objectReferenceValue as GameObject;
+                    if (visual != null)
+                    {
+                        visual.SetActive(false);
+                    }
+                }
+
+                vacuum.gameObject.SetActive(false);
+                log.Add("took the vacuum off the belt and hid its nozzle");
+            }
+
+            if (log.Count > 0)
+            {
+                PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
+            }
+
+            PrefabUtility.UnloadPrefabContents(root);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Combat] belt update:" + (log.Count > 0 ? "\n  " + string.Join("\n  ", log) : "\n  already up to date"));
+        }
+
+        // Two plain mitts in front of the witch until real art arrives
+        private static GlovesItem BuildGloves(Transform parent, Materials materials)
+        {
+            GameObject host = new GameObject("Gloves");
+            host.transform.SetParent(parent, false);
+
+            Transform model = FindOrCreateChild(host.transform, "Gloves Model", new Vector3(0f, 0.15f, 0.35f));
+            CreatePart(PrimitiveType.Cube, "Left Glove", model,
+                new Vector3(-0.28f, 0f, 0f), Vector3.zero, new Vector3(0.14f, 0.12f, 0.2f), materials.MusketWood);
+            CreatePart(PrimitiveType.Cube, "Right Glove", model,
+                new Vector3(0.28f, 0f, 0f), Vector3.zero, new Vector3(0.14f, 0.12f, 0.2f), materials.MusketWood);
+
+            GlovesItem gloves = host.AddComponent<GlovesItem>();
+            SerializedObject serialized = new SerializedObject(gloves);
+            serialized.FindProperty("displayName").stringValue = "Gloves";
+            SetObjectArray(serialized.FindProperty("visuals"), model.gameObject);
+            serialized.FindProperty("model").objectReferenceValue = model;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return gloves;
         }
 
         private static VacuumWeapon BuildVacuumWeapon(Transform parent, Transform playerRoot)

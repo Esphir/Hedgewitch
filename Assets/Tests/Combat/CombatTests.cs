@@ -77,6 +77,27 @@ namespace Hedgewitch.Combat.Tests
     {
     }
 
+    public class TestGloveAbility : MonoBehaviour, IGloveAbility
+    {
+        public int Presses;
+
+        public string AbilityName => "Test";
+
+        public bool IsBusy => false;
+
+        public void TickInput(GlovesItem gloves, in CombatInputFrame input)
+        {
+            if (input.PrimaryPressed)
+            {
+                Presses++;
+            }
+        }
+
+        public void Cancel(GlovesItem gloves)
+        {
+        }
+    }
+
     public class CombatTests
     {
         private readonly List<GameObject> spawned = new List<GameObject>();
@@ -159,7 +180,7 @@ namespace Hedgewitch.Combat.Tests
         }
 
         [UnityTest]
-        public IEnumerator Three_light_swings_chain_and_the_last_knocks_the_enemy_up_and_back()
+        public IEnumerator Three_sweeps_chain_and_the_last_knocks_the_enemy_up_and_back()
         {
             CreatePlayer();
             BroomWeapon broom = AddWeapon<BroomWeapon>("Broom");
@@ -182,7 +203,7 @@ namespace Hedgewitch.Combat.Tests
             driver.PressPrimary();
             yield return WaitForHits(3);
             Assert.AreEqual(3, hits.Count, "the third swing should chain from the second");
-            Assert.IsTrue(hits[2].HasTag(DamageTags.Finisher), "the third light swing is the finisher");
+            Assert.IsTrue(hits[2].HasTag(DamageTags.Finisher), "the third sweep is the finisher");
 
             yield return new WaitForFixedUpdate();
             Assert.Greater(body.linearVelocity.y, 1.5f, "the finisher should knock the enemy up");
@@ -191,27 +212,59 @@ namespace Hedgewitch.Combat.Tests
         }
 
         [UnityTest]
-        public IEnumerator The_heavy_string_ends_in_a_finisher_too()
+        public IEnumerator The_stab_reaches_farther_than_a_sweep()
         {
             CreatePlayer();
-            AddWeapon<BroomWeapon>("Broom");
-            (Rigidbody body, _, _) = CreateEnemy(new Vector3(0f, 0f, 1.2f));
+            BroomWeapon broom = AddWeapon<BroomWeapon>("Broom");
+            CreateEnemy(new Vector3(0f, 0f, 2.9f));
             yield return null;
             inventory.Equip(0);
 
+            driver.PressPrimary();
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(0, hits.Count, "a sweep should fall short of an enemy this far away");
+
             driver.PressSecondary();
             yield return WaitForHits(1);
-            Assert.AreEqual(1, hits.Count);
-            Assert.IsTrue(hits[0].HasTag(DamageTags.Heavy));
-            Assert.IsFalse(hits[0].HasTag(DamageTags.Finisher));
+            Assert.AreEqual(1, hits.Count, "right click should stab and reach the enemy");
+            Assert.AreEqual(BroomAttack.Stab, broom.CurrentAttack);
+            Assert.AreEqual(0f, hits[0].Launch, "the stab pushes back without knocking up");
+        }
 
-            driver.PressSecondary();
+        [UnityTest]
+        public IEnumerator Holding_left_click_then_letting_go_spins_and_hits_all_round()
+        {
+            CreatePlayer();
+            BroomWeapon broom = AddWeapon<BroomWeapon>("Broom");
+            CreateEnemy(new Vector3(0f, 0f, -1.4f));
+            CreateEnemy(new Vector3(1.4f, 0f, 0f));
+            yield return null;
+            inventory.Equip(0);
+
+            driver.HoldPrimary = true;
+            driver.PressPrimary();
+            yield return new WaitForSeconds(broom.Moveset.spinChargeTime + 0.15f);
+            Assert.IsTrue(broom.IsSpinReady, "holding long enough should ready the spin");
+            Assert.AreEqual(0, hits.Count, "the opening sweep should not reach behind the witch");
+
+            driver.HoldPrimary = false;
             yield return WaitForHits(2);
-            Assert.AreEqual(2, hits.Count);
-            Assert.IsTrue(hits[1].HasTag(DamageTags.Finisher), "the second heavy swing is the finisher");
+            Assert.AreEqual(BroomAttack.Spin, broom.CurrentAttack, "letting go should spin");
+            Assert.AreEqual(2, hits.Count, "the spin should hit the enemies behind and beside the witch");
+        }
 
-            yield return new WaitForFixedUpdate();
-            Assert.Greater(body.linearVelocity.y, 1.5f, "the heavy finisher should knock the enemy up");
+        [UnityTest]
+        public IEnumerator A_quick_tap_does_not_spin()
+        {
+            CreatePlayer();
+            BroomWeapon broom = AddWeapon<BroomWeapon>("Broom");
+            yield return null;
+            inventory.Equip(0);
+
+            driver.PressPrimary();
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(BroomAttack.Sweep, broom.CurrentAttack, "a tap only sweeps");
+            Assert.IsFalse(broom.IsSpinReady);
         }
 
         [UnityTest]
@@ -260,6 +313,107 @@ namespace Hedgewitch.Combat.Tests
             yield return WaitForHits(2);
             Assert.AreEqual(2, hits.Count, "a reloaded musket should fire again");
         }
+
+        [UnityTest]
+        public IEnumerator The_lob_bursts_where_it_lands_and_catches_everything_nearby()
+        {
+            CreatePlayer();
+            MusketWeapon musket = AddWeapon<MusketWeapon>("Musket");
+            musket.Mode = MusketMode.Lob;
+            driver.AimOffset = Vector3.forward * 6f;
+            CreateEnemy(new Vector3(0f, 0f, 6f));
+            CreateEnemy(new Vector3(1.8f, 0f, 6f));
+            int shells = 0;
+            musket.ShellLaunched += (_, _) => shells++;
+            yield return null;
+            inventory.Equip(0);
+
+            driver.PressPrimary();
+            yield return WaitForHits(2, 2f);
+            Assert.AreEqual(1, shells, "one shell should be thrown");
+            Assert.AreEqual(2, hits.Count, "the blast should catch both enemies");
+            Assert.IsTrue(hits[0].HasTag(DamageTags.Ranged));
+            Assert.Greater(hits[0].Launch, 0f, "the blast throws enemies up");
+            Assert.IsFalse(musket.IsLoaded, "the lob uses the shot");
+        }
+
+        [UnityTest]
+        public IEnumerator The_spray_fires_several_pellets_but_falls_short_far_away()
+        {
+            CreatePlayer();
+            MusketWeapon musket = AddWeapon<MusketWeapon>("Musket");
+            musket.Mode = MusketMode.Spray;
+            int balls = 0;
+            musket.BallLaunched += (_, _) => balls++;
+            CreateEnemy(new Vector3(0f, 0f, 3f));
+            CreateEnemy(new Vector3(0f, 0f, 20f));
+            yield return null;
+            inventory.Equip(0);
+
+            driver.PressPrimary();
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(musket.Spray.pellets, balls, "every pellet should leave the barrel");
+            Assert.GreaterOrEqual(hits.Count, 2, "several pellets should hit the close enemy");
+            foreach (DamageInfo hit in hits)
+            {
+                Assert.Less(hit.Point.z, 10f, "no pellet should reach the far enemy");
+                Assert.AreEqual(musket.Spray.damage, hit.Amount, 0.01f);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator The_gloves_do_nothing_until_an_upgrade_gives_them_an_ability()
+        {
+            CreatePlayer();
+            GlovesItem gloves = AddWeapon<GlovesItem>("Gloves");
+            CreateEnemy(new Vector3(0f, 0f, 1.2f));
+            int emptyUses = 0;
+            gloves.UsedWithoutAbility += _ => emptyUses++;
+            yield return null;
+            inventory.Equip(0);
+            Assert.AreEqual(WeaponSlot.Utility, gloves.Slot);
+
+            driver.PressPrimary();
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(0, hits.Count, "the gloves have no attack");
+            Assert.AreEqual(1, emptyUses);
+
+            TestGloveAbility ability = gloves.gameObject.AddComponent<TestGloveAbility>();
+            gloves.AddAbility(ability);
+            driver.PressPrimary();
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, ability.Presses, "an added ability should get the button presses");
+            Assert.AreEqual(1, emptyUses);
+        }
+
+#if UNITY_EDITOR
+        [Test]
+        public void The_player_belt_is_broom_musket_then_gloves()
+        {
+            GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player/Player.prefab");
+            Assert.IsNotNull(prefab);
+            WeaponInventory belt = prefab.GetComponent<WeaponInventory>();
+            Assert.AreEqual(3, belt.Weapons.Count);
+            Assert.IsInstanceOf<BroomWeapon>(belt.Weapons[0]);
+            Assert.IsInstanceOf<MusketWeapon>(belt.Weapons[1]);
+            Assert.IsInstanceOf<GlovesItem>(belt.Weapons[2], "the gloves take the vacuum's place");
+
+            VacuumWeapon vacuum = prefab.GetComponentInChildren<VacuumWeapon>(true);
+            Assert.IsTrue(vacuum == null || !vacuum.gameObject.activeSelf, "the vacuum is on the back burner");
+        }
+
+        [Test]
+        public void The_broom_moveset_has_a_sweep_stab_and_spin()
+        {
+            MeleeMoveset moveset = UnityEditor.AssetDatabase.LoadAssetAtPath<MeleeMoveset>("Assets/Settings/Combat/BroomMoveset.asset");
+            Assert.IsNotNull(moveset);
+            Assert.Greater(moveset.sweepCombo.Length, 0);
+            Assert.Greater(moveset.stabCombo.Length, 0);
+            Assert.Greater(moveset.spinCombo.Length, 0);
+            Assert.AreEqual(360f, moveset.spinCombo[0].arc, "the spin hits all the way round");
+        }
+#endif
 
         [UnityTest]
         public IEnumerator Number_keys_swap_the_weapon_in_hand()

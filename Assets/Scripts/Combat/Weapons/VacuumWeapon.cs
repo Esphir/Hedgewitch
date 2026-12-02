@@ -1,4 +1,4 @@
-// Puts the vacuum on the weapon belt so it only sucks while in hand
+// Puts the vacuum on the weapon belt so it only sucks while in hand and is off the belt for now
 using UnityEngine;
 using Hedgewitch.Vacuum;
 
@@ -9,7 +9,7 @@ namespace Hedgewitch.Combat
     {
         [SerializeField] private VacuumController controller;
 
-        public override WeaponSlot Slot => WeaponSlot.Vacuum;
+        public override WeaponSlot Slot => WeaponSlot.Utility;
 
         public override bool IsBusy => controller != null && controller.IsSucking;
 

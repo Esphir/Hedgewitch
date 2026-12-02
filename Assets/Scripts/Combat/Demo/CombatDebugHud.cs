@@ -59,12 +59,12 @@ namespace Hedgewitch.Combat.Demo
             if (showControls)
             {
                 builder.AppendLine();
-                builder.AppendLine("1 broom · 2 musket · 3 vacuum (LB/RB cycle)");
-                builder.AppendLine("LMB/F light · fire · suck");
-                builder.AppendLine("RMB heavy");
+                builder.AppendLine("1 broom · 2 musket · 3 gloves (LB/RB cycle)");
+                builder.AppendLine("Broom: LMB sweep · RMB stab · hold LMB then let go to spin");
+                builder.AppendLine("Musket: LMB fire");
             }
 
-            GUILayout.BeginArea(new Rect(panelPosition.x, panelPosition.y, 320f, 170f), GUIContent.none, boxStyle);
+            GUILayout.BeginArea(new Rect(panelPosition.x, panelPosition.y, 400f, 170f), GUIContent.none, boxStyle);
             GUILayout.Label(builder.ToString(), labelStyle);
             GUILayout.EndArea();
         }
@@ -102,11 +102,15 @@ namespace Hedgewitch.Combat.Demo
                 case BroomWeapon broom:
                 {
                     MeleeAttackStep step = broom.CurrentStep;
-                    MeleeAttackStep[] combo = broom.Moveset.GetCombo(broom.IsHeavyString);
+                    MeleeAttackStep[] combo = broom.Moveset.GetCombo(broom.CurrentAttack);
                     int length = combo != null ? combo.Length : 0;
-                    if (step != null)
+                    if (broom.IsSpinReady)
                     {
-                        builder.Append(broom.IsHeavyString ? "Heavy " : "Light ");
+                        builder.AppendLine("Spin ready: let go");
+                    }
+                    else if (step != null)
+                    {
+                        builder.Append(broom.CurrentAttack).Append(' ');
                         builder.Append(broom.ComboIndex + 1).Append('/').Append(length).Append(": ").Append(step.name);
                         if (step.finisher)
                         {
@@ -126,9 +130,14 @@ namespace Hedgewitch.Combat.Demo
                 }
 
                 case MusketWeapon musket:
+                    builder.Append(musket.Mode).Append(": ");
                     builder.AppendLine(musket.IsLoaded
                         ? "Loaded"
                         : $"Reloading {Bar(musket.ReloadProgress)} {musket.ReloadProgress:P0}");
+                    break;
+
+                case GlovesItem gloves:
+                    builder.AppendLine(gloves.HasAbility ? $"{gloves.Abilities.Count} ability" : "No ability yet");
                     break;
 
                 case VacuumWeapon vacuum:

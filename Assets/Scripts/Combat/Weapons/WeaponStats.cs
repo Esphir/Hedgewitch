@@ -1,12 +1,12 @@
 // Weapon slots and stats plus the modifier hook for the foraging grid
 namespace Hedgewitch.Combat
 {
-    // Matches the rows of the planned foraging grid
+    // Matches the rows of the planned upgrade grid
     public enum WeaponSlot
     {
         Melee,
         Ranged,
-        Vacuum
+        Utility
     }
 
     // Read on every attack so modifier changes apply on the next swing or shot
