@@ -59,7 +59,6 @@ namespace Hedgewitch.Audio.EditorTools
             })
         };
 
-        [MenuItem("Tools/Hedgewitch/Audio/Set Up Audio Assets")]
         public static void SetUpAll()
         {
             AudioStudioSetup.SetUpAll();

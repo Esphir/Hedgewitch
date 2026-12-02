@@ -12,7 +12,6 @@ namespace Hedgewitch.Combat.EditorTools
         private const float PlayerInvulnerability = 0.5f;
 
         // Health and knockback on the witch so enemies and hazards can hurt her
-        [MenuItem("Tools/Hedgewitch/Test Arena/Let The Player Take Damage", false, 60)]
         public static void EnsurePlayerCanTakeDamage()
         {
             GameObject contents = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);

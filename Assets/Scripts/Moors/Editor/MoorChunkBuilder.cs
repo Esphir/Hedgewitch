@@ -59,7 +59,6 @@ namespace Hedgewitch.Moors.EditorTools
         }
 
         // Only makes chunks that do not exist yet so hand edits are never overwritten
-        [MenuItem("Tools/Hedgewitch/Moors/Create Missing Starter Chunks", false, 70)]
         public static void BuildMissing()
         {
             Build(false);

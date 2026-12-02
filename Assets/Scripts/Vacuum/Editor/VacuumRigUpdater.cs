@@ -18,7 +18,6 @@ namespace Hedgewitch.Vacuum.EditorTools
 
         private const float RigLocalHeight = -0.05f;
 
-        [MenuItem("Tools/Hedgewitch/Update Vacuum Rig In Open Scene", false, 40)]
         public static void UpdateOpenScene()
         {
             Scene scene = SceneManager.GetActiveScene();

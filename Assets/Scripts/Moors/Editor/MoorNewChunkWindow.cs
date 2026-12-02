@@ -17,7 +17,7 @@ namespace Hedgewitch.Moors.EditorTools
         private float weight = 1f;
         private int maxPerLevel;
 
-        [MenuItem("Tools/Hedgewitch/Moors/New Moor Chunk...", false, 60)]
+        [MenuItem("Tools/Hedgewitch/New Moor Chunk...", false, 10)]
         public static void Open()
         {
             MoorNewChunkWindow window = GetWindow<MoorNewChunkWindow>(true, "New Moor Chunk");

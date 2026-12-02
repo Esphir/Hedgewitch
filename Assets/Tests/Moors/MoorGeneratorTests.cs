@@ -27,9 +27,9 @@ namespace Hedgewitch.Moors.Tests
             mountains = UnityEditor.AssetDatabase.LoadAssetAtPath<MountainProfile>(MountainsPath);
             mountainPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<MoorMountainRing>(MountainPrefabPath);
 #endif
-            Assert.IsNotNull(database, "run Tools > Hedgewitch > Moors > Build Moor Chunks");
+            Assert.IsNotNull(database, "run MoorChunkBuilder.Build");
             Assert.IsNotNull(mountains);
-            Assert.IsNotNull(mountainPrefab, "run Tools > Hedgewitch > Moors > Bake Mountain Prefab");
+            Assert.IsNotNull(mountainPrefab, "run MoorMountainBaker.Bake");
 
             GameObject view = new GameObject("Test Camera");
             spawned.Add(view);

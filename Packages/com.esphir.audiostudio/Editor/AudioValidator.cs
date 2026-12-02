@@ -152,7 +152,6 @@ namespace AudioStudio.EditorTools
         }
 
         // Prints the report to the console for batch runs
-        [MenuItem("Tools/Audio Studio/Log Validation Report", false, 2)]
         public static void LogReport()
         {
             Report report = Run();

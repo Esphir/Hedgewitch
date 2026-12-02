@@ -26,7 +26,6 @@ namespace Hedgewitch.Combat.EditorTools
         private const float WallHeight = 3f;
         public static readonly Vector3 PlayerStart = new Vector3(0f, 1.1f, -22f);
 
-        [MenuItem("Tools/Hedgewitch/Test Arena/Build AI Hazard Test Scene", false, 40)]
         public static void BuildScene()
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath).GetComponent<Health>() == null)

@@ -19,7 +19,6 @@ namespace Hedgewitch.Combat.EditorTools
         private static string ThornsHitEventPath => AudioStudioSetup.EventsRoot + "/Hazard/Hazard_Thorns_Hit.asset";
         private const int NotWalkableArea = 1;
 
-        [MenuItem("Tools/Hedgewitch/Test Arena/Build Hazard Prefabs", false, 62)]
         public static void EnsureHazardPrefabs()
         {
             SoundEvent hit = EnsureThornsSound();

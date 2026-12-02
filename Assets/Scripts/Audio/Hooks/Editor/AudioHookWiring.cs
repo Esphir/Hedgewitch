@@ -15,7 +15,6 @@ namespace Hedgewitch.Audio.Hooks.EditorTools
         private const string PlayerPrefabPath = "Assets/Prefabs/Player/Player.prefab";
         private const string DemoScenePath = "Assets/Scenes/VacuumDemo.unity";
 
-        [MenuItem("Tools/Hedgewitch/Audio/Wire Audio Hooks")]
         public static void WireAll()
         {
             HedgewitchAudioSetup.SetUpAll();

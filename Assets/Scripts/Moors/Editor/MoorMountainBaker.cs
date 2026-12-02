@@ -13,7 +13,6 @@ namespace Hedgewitch.Moors.EditorTools
         private const int GridSize = 5;
         private const int BakeSeed = 7;
 
-        [MenuItem("Tools/Hedgewitch/Moors/Bake Mountain Prefab", false, 73)]
         public static void BakeFromMenu()
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null && !Application.isBatchMode && !EditorUtility.DisplayDialog(

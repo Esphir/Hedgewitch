@@ -16,14 +16,12 @@ namespace Hedgewitch.Combat.EditorTools
         public const string ControllerPath = AnimationFolder + "/PlayerDash.controller";
         private const float BakeFrameRate = 60f;
 
-        [MenuItem("Tools/Hedgewitch/Player/Set Up Dash", false, 50)]
         public static void SetUpPlayerDash()
         {
             Build(false);
         }
 
         // Replaces the clips with fresh bakes of the pose settings and loses any hand edits
-        [MenuItem("Tools/Hedgewitch/Player/Rebake Dash Clips", false, 51)]
         public static void RebakeDashClips()
         {
             if (!Application.isBatchMode && !EditorUtility.DisplayDialog(

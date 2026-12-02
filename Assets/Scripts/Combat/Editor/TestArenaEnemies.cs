@@ -23,7 +23,6 @@ namespace Hedgewitch.Combat.EditorTools
         private const float BruiserHeight = 2.2f;
         private const float BruiserRadius = 0.6f;
 
-        [MenuItem("Tools/Hedgewitch/Test Arena/Build Enemy Prefabs", false, 61)]
         public static void EnsureEnemyPrefabs()
         {
             HedgewitchAudioSetup.SetUpAll();

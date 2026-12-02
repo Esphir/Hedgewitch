@@ -16,7 +16,7 @@ namespace Hedgewitch.Audio.Editor.Tests
         public void SetupMakesTheMixLowHealthReverbAndAmbienceAssets()
         {
             AudioMixSettings settings = AssetDatabase.LoadAssetAtPath<AudioMixSettings>(AudioStudioPaths.MixSettingsPath);
-            Assert.IsNotNull(settings, "run Tools > Hedgewitch > Audio > Set Up Audio Assets");
+            Assert.IsNotNull(settings, "run HedgewitchAudioSetup.SetUpAll");
             GameObject system = AssetDatabase.LoadAssetAtPath<GameObject>(AudioStudioPaths.SystemPrefabPath);
             Assert.AreSame(settings, new SerializedObject(system.GetComponent<AudioManager>()).FindProperty("mixSettings").objectReferenceValue, "the AudioSystem prefab should use the mix settings");
 

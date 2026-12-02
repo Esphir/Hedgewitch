@@ -26,7 +26,6 @@ namespace Hedgewitch.Moors.EditorTools
         private const int ScatterPointCount = 8;
         private static readonly Color FogColour = new Color(0.7f, 0.74f, 0.73f);
 
-        [MenuItem("Tools/Hedgewitch/Moors/Build Moor Test Scene", false, 72)]
         public static void BuildScene()
         {
             ChunkDatabase database = MoorChunkBuilder.Build(false);
