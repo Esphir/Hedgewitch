@@ -46,7 +46,7 @@ namespace Hedgewitch.Combat.Tests
             look = player.GetComponent<DashAnimator>();
             inventory = player.GetComponent<WeaponInventory>();
             health = player.GetComponent<Health>();
-            Assert.IsNotNull(dash, "run Tools > Hedgewitch > Player > Set Up Dash");
+            Assert.IsNotNull(dash, "run PlayerDashSetup.SetUpPlayerDash");
             Assert.IsNotNull(look);
 
             yield return null;
@@ -162,7 +162,7 @@ namespace Hedgewitch.Combat.Tests
             inventory.Equip(broom.Slot);
             yield return null;
 
-            broom.PressLight();
+            broom.PressSweep();
             yield return null;
             Assert.IsTrue(broom.IsBusy);
 
@@ -223,7 +223,7 @@ namespace Hedgewitch.Combat.Tests
         private static IEnumerator MeasureSwing(BroomWeapon broom, System.Action<float> report)
         {
             Quaternion rest = broom.SwingPivot.localRotation;
-            broom.PressLight();
+            broom.PressSweep();
             float largest = 0f;
             float end = Time.time + 0.6f;
             while (Time.time < end)

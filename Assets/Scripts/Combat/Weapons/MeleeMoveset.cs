@@ -1,9 +1,17 @@
-// Melee strings and their tunable attack steps
+// The broom's sweep stab and spin strings and their tunable attack steps
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Hedgewitch.Combat
 {
+    public enum BroomAttack
+    {
+        Sweep,
+        Stab,
+        Spin
+    }
+
     [Serializable]
     public class MeleeAttackStep
     {
@@ -67,6 +75,9 @@ namespace Hedgewitch.Combat
         [Tooltip("Local rotation of the broom pivot when the swing ends.")]
         public Vector3 swingTo = new Vector3(10f, -75f, 0f);
 
+        [Tooltip("How far the broom pushes forward while the swing can hit, in metres. Used by the stab.")]
+        [Min(0f)] public float thrust;
+
         public float TotalDuration => windup + active + recovery;
 
         public MeleeAttackStep Clone()
@@ -77,16 +88,34 @@ namespace Hedgewitch.Combat
 
     public class MeleeMoveset : ScriptableObject
     {
-        [Tooltip("Pressed with the primary button. The last step should be a finisher.")]
-        public MeleeAttackStep[] lightCombo = new MeleeAttackStep[0];
+        [Tooltip("Left click. A string of swings where the last should be a finisher.")]
+        [FormerlySerializedAs("lightCombo")]
+        public MeleeAttackStep[] sweepCombo = new MeleeAttackStep[0];
 
-        [Tooltip("Pressed with the secondary button. The last step should be a finisher.")]
-        public MeleeAttackStep[] heavyCombo = new MeleeAttackStep[0];
+        [Tooltip("Right click. A quick forward jab.")]
+        public MeleeAttackStep[] stabCombo = new MeleeAttackStep[0];
+
+        [Tooltip("Hold left click then let go. Hits all the way round.")]
+        public MeleeAttackStep[] spinCombo = new MeleeAttackStep[0];
+
+        [Tooltip("Seconds left click must be held before letting go spins.")]
+        [Min(0.05f)] public float spinChargeTime = 0.45f;
 
         [Tooltip("Local rotation of the broom pivot when not swinging.")]
         public Vector3 restPose = new Vector3(35f, 40f, 0f);
 
-        public MeleeAttackStep[] GetCombo(bool heavy) => heavy ? heavyCombo : lightCombo;
+        public MeleeAttackStep[] GetCombo(BroomAttack attack)
+        {
+            switch (attack)
+            {
+                case BroomAttack.Stab:
+                    return stabCombo;
+                case BroomAttack.Spin:
+                    return spinCombo;
+                default:
+                    return sweepCombo;
+            }
+        }
 
         // Fallback broom moveset when no asset is assigned
         public static MeleeMoveset CreateDefault()
@@ -101,7 +130,8 @@ namespace Hedgewitch.Combat
         {
             restPose = new Vector3(35f, 40f, 0f);
 
-            lightCombo = new[]
+            spinChargeTime = 0.45f;
+            sweepCombo = new[]
             {
                 new MeleeAttackStep
                 {
@@ -137,28 +167,61 @@ namespace Hedgewitch.Combat
                 }
             };
 
-            heavyCombo = new[]
+            stabCombo = DefaultStab();
+            spinCombo = DefaultSpin();
+        }
+
+        // Fills attacks an older asset is missing and returns true if anything changed
+        public bool FillMissingAttacks()
+        {
+            bool changed = false;
+            if (stabCombo == null || stabCombo.Length == 0)
+            {
+                stabCombo = DefaultStab();
+                changed = true;
+            }
+
+            if (spinCombo == null || spinCombo.Length == 0)
+            {
+                spinCombo = DefaultSpin();
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        private static MeleeAttackStep[] DefaultStab()
+        {
+            return new[]
             {
                 new MeleeAttackStep
                 {
-                    name = "Clout",
-                    damage = 18f,
-                    windup = 0.22f, active = 0.12f, recovery = 0.32f, cancelPoint = 0.5f, comboWindow = 0.45f,
-                    range = 2.3f, arc = 180f,
-                    knockback = 2f, launch = 0f, stagger = 0.45f, propSweep = 5f, hitStop = 0.03f,
-                    lunge = 3f, moveScale = 0.15f,
-                    swingFrom = new Vector3(5f, 110f, 0f), swingTo = new Vector3(5f, -110f, 0f)
-                },
+                    name = "Stab",
+                    damage = 16f,
+                    windup = 0.1f, active = 0.08f, recovery = 0.26f, cancelPoint = 0.5f, comboWindow = 0f,
+                    range = 2.8f, arc = 40f,
+                    knockback = 4f, launch = 0f, stagger = 0.45f, propSweep = 6f, hitStop = 0.04f,
+                    lunge = 6f, moveScale = 0.1f,
+                    // Pointed low and forward like the flick then pushed straight out
+                    swingFrom = new Vector3(60f, 0f, 0f), swingTo = new Vector3(65f, 0f, 0f), thrust = 0.8f
+                }
+            };
+        }
+
+        private static MeleeAttackStep[] DefaultSpin()
+        {
+            return new[]
+            {
                 new MeleeAttackStep
                 {
-                    name = "Wallop",
-                    damage = 28f,
-                    finisher = true,
-                    windup = 0.3f, active = 0.12f, recovery = 0.5f, cancelPoint = 1f, comboWindow = 0f,
-                    range = 2.4f, arc = 130f,
-                    knockback = 6.5f, launch = 4.2f, stagger = 0.95f, propSweep = 8f, hitStop = 0.08f,
-                    lunge = 4.5f, moveScale = 0f,
-                    swingFrom = new Vector3(70f, -20f, 0f), swingTo = new Vector3(-80f, 15f, 0f)
+                    name = "Spin",
+                    damage = 14f,
+                    windup = 0.08f, active = 0.3f, recovery = 0.3f, cancelPoint = 1f, comboWindow = 0f,
+                    range = 2.4f, arc = 360f,
+                    knockback = 4f, launch = 0f, stagger = 0.5f, propSweep = 6f, hitStop = 0.03f,
+                    lunge = 0f, moveScale = 0.5f,
+                    // Yaw runs from 180 to -180 so the broom goes all the way round
+                    swingFrom = new Vector3(15f, 180f, 0f), swingTo = new Vector3(15f, -180f, 0f)
                 }
             };
         }

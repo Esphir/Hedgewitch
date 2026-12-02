@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c5e6d957dbbf8c4ba3a81f921949f9e, type: 3}
   m_Name: BroomMoveset
   m_EditorClassIdentifier: Hedgewitch.Combat::Hedgewitch.Combat.MeleeMoveset
-  lightCombo:
+  sweepCombo:
   - name: Sweep
     damage: 8
     finisher: 0
@@ -32,6 +32,7 @@ MonoBehaviour:
     moveScale: 0.3
     swingFrom: {x: 15, y: 80, z: 0}
     swingTo: {x: 15, y: -80, z: 0}
+    thrust: 0
   - name: Back-sweep
     damage: 9
     finisher: 0
@@ -51,6 +52,7 @@ MonoBehaviour:
     moveScale: 0.3
     swingFrom: {x: 15, y: -80, z: 0}
     swingTo: {x: 15, y: 80, z: 0}
+    thrust: 0
   - name: Flick
     damage: 15
     finisher: 1
@@ -70,43 +72,48 @@ MonoBehaviour:
     moveScale: 0.1
     swingFrom: {x: 55, y: 10, z: 0}
     swingTo: {x: -60, y: -10, z: 0}
-  heavyCombo:
-  - name: Clout
-    damage: 18
+    thrust: 0
+  stabCombo:
+  - name: Stab
+    damage: 16
     finisher: 0
-    windup: 0.22
-    active: 0.12
-    recovery: 0.32
+    windup: 0.1
+    active: 0.08
+    recovery: 0.26
     cancelPoint: 0.5
-    comboWindow: 0.45
-    range: 2.3
-    arc: 180
-    knockback: 2
+    comboWindow: 0
+    range: 2.8
+    arc: 40
+    knockback: 4
     launch: 0
     stagger: 0.45
-    propSweep: 5
-    hitStop: 0.03
-    lunge: 3
-    moveScale: 0.15
-    swingFrom: {x: 5, y: 110, z: 0}
-    swingTo: {x: 5, y: -110, z: 0}
-  - name: Wallop
-    damage: 28
-    finisher: 1
-    windup: 0.3
-    active: 0.12
-    recovery: 0.5
+    propSweep: 6
+    hitStop: 0.04
+    lunge: 6
+    moveScale: 0.1
+    swingFrom: {x: 60, y: 0, z: 0}
+    swingTo: {x: 65, y: 0, z: 0}
+    thrust: 0.8
+  spinCombo:
+  - name: Spin
+    damage: 14
+    finisher: 0
+    windup: 0.08
+    active: 0.3
+    recovery: 0.3
     cancelPoint: 1
     comboWindow: 0
     range: 2.4
-    arc: 130
-    knockback: 6.5
-    launch: 4.2
-    stagger: 0.95
-    propSweep: 8
-    hitStop: 0.08
-    lunge: 4.5
-    moveScale: 0
-    swingFrom: {x: 70, y: -20, z: 0}
-    swingTo: {x: -80, y: 15, z: 0}
+    arc: 360
+    knockback: 4
+    launch: 0
+    stagger: 0.5
+    propSweep: 6
+    hitStop: 0.03
+    lunge: 0
+    moveScale: 0.5
+    swingFrom: {x: 15, y: 180, z: 0}
+    swingTo: {x: 15, y: -180, z: 0}
+    thrust: 0
+  spinChargeTime: 0.45
   restPose: {x: 35, y: 40, z: 0}

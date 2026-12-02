@@ -1,4 +1,4 @@
-// Broom with light and heavy strings whose finishers knock targets up and back
+// Broom with a sweep string a stab and a charged spin while the dash stays as it was
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -14,13 +14,6 @@ namespace Hedgewitch.Combat
             Windup,
             Active,
             Recovery
-        }
-
-        private enum Press
-        {
-            None,
-            Light,
-            Heavy
         }
 
         [Header("Moveset")]
@@ -58,7 +51,7 @@ namespace Hedgewitch.Combat
         private MeleeMoveset runtimeMoveset;
         private Phase phase = Phase.Idle;
         private MeleeAttackStep step;
-        private bool heavyString;
+        private BroomAttack attack;
         private int stepIndex = -1;
         private float elapsed;
         private float speed = 1f;
@@ -66,8 +59,11 @@ namespace Hedgewitch.Combat
         private Vector3 attackDirection = Vector3.forward;
         private Quaternion windupStartRotation = Quaternion.identity;
         private bool connectedThisSwing;
-        private Press buffered = Press.None;
+        private BroomAttack? buffered;
         private float bufferAge;
+        private float chargeTime = -1f;
+        private bool spinReady;
+        private Vector3 pivotRestPosition;
 
         public override WeaponSlot Slot => WeaponSlot.Melee;
 
@@ -100,33 +96,82 @@ namespace Hedgewitch.Combat
         // -1 when the string has lapsed
         public int ComboIndex => stepIndex;
 
-        public bool IsHeavyString => heavyString;
+        // The attack under way or the last one used
+        public BroomAttack CurrentAttack => attack;
+
+        // Seconds left click has been held towards a spin or -1
+        public float SpinCharge => chargeTime;
+
+        public bool IsSpinReady => spinReady;
 
         public bool IsHitWindowOpen => phase == Phase.Active;
 
         public event Action<BroomWeapon, MeleeAttackStep> SwingStarted;
 
+        // Held long enough that letting go will spin
+        public event Action<BroomWeapon> SpinCharged;
+
         protected override void Awake()
         {
             base.Awake();
             SetTrail(false);
+            if (swingPivot != null)
+            {
+                pivotRestPosition = swingPivot.localPosition;
+            }
         }
 
         public override void TickInput(in CombatInputFrame input)
         {
             if (input.SecondaryPressed)
             {
-                Buffer(Press.Heavy);
+                Buffer(BroomAttack.Stab);
             }
             else if (input.PrimaryPressed)
             {
-                Buffer(Press.Light);
+                Buffer(BroomAttack.Sweep);
+                chargeTime = 0f;
             }
+
+            TickCharge(input.PrimaryHeld);
         }
 
-        public void PressLight() => Buffer(Press.Light);
+        public void PressSweep() => Buffer(BroomAttack.Sweep);
 
-        public void PressHeavy() => Buffer(Press.Heavy);
+        public void PressStab() => Buffer(BroomAttack.Stab);
+
+        public void PressSpin() => Buffer(BroomAttack.Spin);
+
+        public void Press(BroomAttack next) => Buffer(next);
+
+        // Holding left click charges and letting go once charged spins
+        private void TickCharge(bool held)
+        {
+            if (chargeTime < 0f)
+            {
+                return;
+            }
+
+            if (held)
+            {
+                chargeTime += Time.deltaTime;
+                if (!spinReady && chargeTime >= Moveset.spinChargeTime)
+                {
+                    spinReady = true;
+                    SpinCharged?.Invoke(this);
+                }
+
+                return;
+            }
+
+            if (spinReady)
+            {
+                Buffer(BroomAttack.Spin);
+            }
+
+            chargeTime = -1f;
+            spinReady = false;
+        }
 
         protected override void OnEquipped()
         {
@@ -156,12 +201,12 @@ namespace Hedgewitch.Combat
 
             float deltaTime = Time.deltaTime;
 
-            if (buffered != Press.None)
+            if (buffered.HasValue)
             {
                 bufferAge += deltaTime;
                 if (bufferAge > inputBufferTime)
                 {
-                    buffered = Press.None;
+                    buffered = null;
                 }
             }
 
@@ -176,7 +221,7 @@ namespace Hedgewitch.Combat
                     }
                 }
 
-                if (buffered != Press.None)
+                if (buffered.HasValue)
                 {
                     StartNextSwing();
                 }
@@ -189,9 +234,9 @@ namespace Hedgewitch.Combat
             UpdatePose(deltaTime);
         }
 
-        private void Buffer(Press press)
+        private void Buffer(BroomAttack next)
         {
-            buffered = press;
+            buffered = next;
             bufferAge = 0f;
         }
 
@@ -236,7 +281,7 @@ namespace Hedgewitch.Combat
             bool finished = elapsed >= end;
             bool canCancel = elapsed >= activeEnd + step.recovery * step.cancelPoint;
 
-            if (buffered != Press.None && canCancel && !step.finisher)
+            if (buffered.HasValue && canCancel && !step.finisher)
             {
                 StartNextSwing();
                 return;
@@ -255,28 +300,28 @@ namespace Hedgewitch.Combat
 
         private void StartNextSwing()
         {
-            bool heavy = buffered == Press.Heavy;
-            buffered = Press.None;
+            BroomAttack wanted = buffered.Value;
+            buffered = null;
 
-            MeleeAttackStep[] combo = Moveset.GetCombo(heavy);
+            MeleeAttackStep[] combo = Moveset.GetCombo(wanted);
             if (combo == null || combo.Length == 0)
             {
                 return;
             }
 
             int next = 0;
-            bool continuing = stepIndex >= 0 && heavy == heavyString && (phase != Phase.Idle || comboWindowTimer > 0f);
+            bool continuing = stepIndex >= 0 && wanted == attack && (phase != Phase.Idle || comboWindowTimer > 0f);
             if (continuing && stepIndex < combo.Length - 1)
             {
                 next = stepIndex + 1;
             }
 
-            BeginSwing(heavy, next, combo[next]);
+            BeginSwing(wanted, next, combo[next]);
         }
 
-        private void BeginSwing(bool heavy, int index, MeleeAttackStep next)
+        private void BeginSwing(BroomAttack kind, int index, MeleeAttackStep next)
         {
-            heavyString = heavy;
+            attack = kind;
             stepIndex = index;
             step = next;
             elapsed = 0f;
@@ -376,11 +421,6 @@ namespace Hedgewitch.Combat
             Vector3 direction = away.sqrMagnitude > 0.01f ? away.normalized : attackDirection;
 
             DamageTags tags = DamageTags.Melee;
-            if (heavyString)
-            {
-                tags |= DamageTags.Heavy;
-            }
-
             if (step.finisher)
             {
                 tags |= DamageTags.Finisher;
@@ -449,10 +489,13 @@ namespace Hedgewitch.Combat
 
             if (phase == Phase.Idle || step == null)
             {
-                swingPivot.localRotation = Quaternion.Slerp(
-                    swingPivot.localRotation, rest, 1f - Mathf.Exp(-restReturnSpeed * deltaTime));
+                float settle = 1f - Mathf.Exp(-restReturnSpeed * deltaTime);
+                swingPivot.localRotation = Quaternion.Slerp(swingPivot.localRotation, rest, settle);
+                swingPivot.localPosition = Vector3.Lerp(swingPivot.localPosition, pivotRestPosition, settle);
                 return;
             }
+
+            swingPivot.localPosition = pivotRestPosition + Vector3.forward * (step.thrust * ThrustAmount());
 
             Quaternion from = Quaternion.Euler(step.swingFrom);
             Quaternion to = Quaternion.Euler(step.swingTo);
@@ -476,6 +519,23 @@ namespace Hedgewitch.Combat
             }
         }
 
+        // Out during the hit window and back over the recovery
+        private float ThrustAmount()
+        {
+            float activeEnd = step.windup + step.active;
+            if (elapsed < step.windup)
+            {
+                return 0f;
+            }
+
+            if (elapsed < activeEnd)
+            {
+                return EaseOut((elapsed - step.windup) / step.active);
+            }
+
+            return step.recovery > 0f ? 1f - Mathf.Clamp01((elapsed - activeEnd) / step.recovery) : 0f;
+        }
+
         // Lerps euler angles so wide swings go round the front not behind
         private static Quaternion SlerpEuler(Vector3 from, Vector3 to, float t)
         {
@@ -495,7 +555,14 @@ namespace Hedgewitch.Combat
             stepIndex = -1;
             elapsed = 0f;
             comboWindowTimer = 0f;
-            buffered = Press.None;
+            buffered = null;
+            chargeTime = -1f;
+            spinReady = false;
+            if (swingPivot != null)
+            {
+                swingPivot.localPosition = pivotRestPosition;
+            }
+
             SetTrail(false);
         }
 
