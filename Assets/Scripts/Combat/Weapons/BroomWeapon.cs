@@ -62,7 +62,6 @@ namespace Hedgewitch.Combat
         private BroomAttack? buffered;
         private float bufferAge;
         private float chargeTime = -1f;
-        private bool spinReady;
         private Vector3 pivotRestPosition;
 
         public override WeaponSlot Slot => WeaponSlot.Melee;
@@ -102,13 +101,14 @@ namespace Hedgewitch.Combat
         // Seconds left click has been held towards a spin or -1
         public float SpinCharge => chargeTime;
 
-        public bool IsSpinReady => spinReady;
+        // 0 to 1 while left click is held towards a spin and 0 otherwise
+        public float SpinChargeProgress => chargeTime < 0f ? 0f : Mathf.Clamp01(chargeTime / Moveset.spinChargeTime);
 
         public bool IsHitWindowOpen => phase == Phase.Active;
 
         public event Action<BroomWeapon, MeleeAttackStep> SwingStarted;
 
-        // Held long enough that letting go will spin
+        // Held long enough and the spin is on its way
         public event Action<BroomWeapon> SpinCharged;
 
         protected override void Awake()
@@ -144,7 +144,7 @@ namespace Hedgewitch.Combat
 
         public void Press(BroomAttack next) => Buffer(next);
 
-        // Holding left click charges and letting go once charged spins
+        // Holding left click for the charge time spins straight away and once per hold
         private void TickCharge(bool held)
         {
             if (chargeTime < 0f)
@@ -152,25 +152,19 @@ namespace Hedgewitch.Combat
                 return;
             }
 
-            if (held)
+            if (!held)
             {
-                chargeTime += Time.deltaTime;
-                if (!spinReady && chargeTime >= Moveset.spinChargeTime)
-                {
-                    spinReady = true;
-                    SpinCharged?.Invoke(this);
-                }
-
+                chargeTime = -1f;
                 return;
             }
 
-            if (spinReady)
+            chargeTime += Time.deltaTime;
+            if (chargeTime >= Moveset.spinChargeTime)
             {
+                chargeTime = -1f;
                 Buffer(BroomAttack.Spin);
+                SpinCharged?.Invoke(this);
             }
-
-            chargeTime = -1f;
-            spinReady = false;
         }
 
         protected override void OnEquipped()
@@ -557,7 +551,6 @@ namespace Hedgewitch.Combat
             comboWindowTimer = 0f;
             buffered = null;
             chargeTime = -1f;
-            spinReady = false;
             if (swingPivot != null)
             {
                 swingPivot.localPosition = pivotRestPosition;

@@ -117,7 +117,7 @@ namespace Hedgewitch.Combat.EditorTools
             }
 
             EditorGUILayout.LabelField("Attacks", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Left click sweeps, right click stabs, and holding left click then letting go spins. Each attack is a list of swings that chain when pressed again.", MessageType.None);
+            EditorGUILayout.HelpBox("Left click sweeps, right click stabs, and holding left click spins once the Spin Charge Time is up. Each attack is a list of swings that chain when pressed again.", MessageType.None);
             DrawEditor(broom.Moveset, null);
 
             EditorGUILayout.Space();

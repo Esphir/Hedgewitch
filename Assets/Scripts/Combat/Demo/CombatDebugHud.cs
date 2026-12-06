@@ -60,7 +60,7 @@ namespace Hedgewitch.Combat.Demo
             {
                 builder.AppendLine();
                 builder.AppendLine("1 broom · 2 musket · 3 gloves (LB/RB cycle)");
-                builder.AppendLine("Broom: LMB sweep · RMB stab · hold LMB then let go to spin");
+                builder.AppendLine("Broom: LMB sweep · RMB stab · hold LMB to spin");
                 builder.AppendLine("Musket: LMB fire");
             }
 
@@ -104,9 +104,9 @@ namespace Hedgewitch.Combat.Demo
                     MeleeAttackStep step = broom.CurrentStep;
                     MeleeAttackStep[] combo = broom.Moveset.GetCombo(broom.CurrentAttack);
                     int length = combo != null ? combo.Length : 0;
-                    if (broom.IsSpinReady)
+                    if (broom.SpinChargeProgress > 0f)
                     {
-                        builder.AppendLine("Spin ready: let go");
+                        builder.Append("Charging spin ").Append(Mathf.RoundToInt(broom.SpinChargeProgress * 100f)).AppendLine("%");
                     }
                     else if (step != null)
                     {

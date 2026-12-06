@@ -95,10 +95,10 @@ namespace Hedgewitch.Combat
         [Tooltip("Right click. A quick forward jab.")]
         public MeleeAttackStep[] stabCombo = new MeleeAttackStep[0];
 
-        [Tooltip("Hold left click then let go. Hits all the way round.")]
+        [Tooltip("Hold left click. Hits all the way round.")]
         public MeleeAttackStep[] spinCombo = new MeleeAttackStep[0];
 
-        [Tooltip("Seconds left click must be held before letting go spins.")]
+        [Tooltip("Seconds left click must be held before the spin starts.")]
         [Min(0.05f)] public float spinChargeTime = 0.45f;
 
         [Tooltip("Local rotation of the broom pivot when not swinging.")]

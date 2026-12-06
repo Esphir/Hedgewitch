@@ -232,25 +232,31 @@ namespace Hedgewitch.Combat.Tests
         }
 
         [UnityTest]
-        public IEnumerator Holding_left_click_then_letting_go_spins_and_hits_all_round()
+        public IEnumerator Holding_left_click_spins_without_letting_go_and_hits_all_round()
         {
             CreatePlayer();
             BroomWeapon broom = AddWeapon<BroomWeapon>("Broom");
             CreateEnemy(new Vector3(0f, 0f, -1.4f));
             CreateEnemy(new Vector3(1.4f, 0f, 0f));
+            int spins = 0;
+            broom.SwingStarted += (weapon, _) => spins += weapon.CurrentAttack == BroomAttack.Spin ? 1 : 0;
             yield return null;
             inventory.Equip(0);
 
             driver.HoldPrimary = true;
             driver.PressPrimary();
-            yield return new WaitForSeconds(broom.Moveset.spinChargeTime + 0.15f);
-            Assert.IsTrue(broom.IsSpinReady, "holding long enough should ready the spin");
+            yield return new WaitForSeconds(broom.Moveset.spinChargeTime * 0.6f);
+            Assert.Greater(broom.SpinChargeProgress, 0f, "holding should charge the spin");
             Assert.AreEqual(0, hits.Count, "the opening sweep should not reach behind the witch");
 
-            driver.HoldPrimary = false;
             yield return WaitForHits(2);
-            Assert.AreEqual(BroomAttack.Spin, broom.CurrentAttack, "letting go should spin");
+            Assert.IsTrue(driver.HoldPrimary, "the button is still held");
+            Assert.AreEqual(BroomAttack.Spin, broom.CurrentAttack, "holding long enough should spin");
             Assert.AreEqual(2, hits.Count, "the spin should hit the enemies behind and beside the witch");
+
+            yield return new WaitForSeconds(1.2f);
+            Assert.AreEqual(1, spins, "keeping the button held should not spin again");
+            driver.HoldPrimary = false;
         }
 
         [UnityTest]
@@ -264,7 +270,7 @@ namespace Hedgewitch.Combat.Tests
             driver.PressPrimary();
             yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(BroomAttack.Sweep, broom.CurrentAttack, "a tap only sweeps");
-            Assert.IsFalse(broom.IsSpinReady);
+            Assert.AreEqual(0f, broom.SpinChargeProgress);
         }
 
         [UnityTest]
