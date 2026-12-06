@@ -82,7 +82,7 @@ MonoBehaviour:
     recovery: 0.26
     cancelPoint: 0.5
     comboWindow: 0
-    range: 2.8
+    range: 3.5
     arc: 40
     knockback: 4
     launch: 0
@@ -91,9 +91,9 @@ MonoBehaviour:
     hitStop: 0.04
     lunge: 6
     moveScale: 0.1
-    swingFrom: {x: 60, y: 0, z: 0}
-    swingTo: {x: 65, y: 0, z: 0}
-    thrust: 0.8
+    swingFrom: {x: 12, y: 0, z: 0}
+    swingTo: {x: 8, y: 0, z: 0}
+    thrust: 1.3
   spinCombo:
   - name: Spin
     damage: 14

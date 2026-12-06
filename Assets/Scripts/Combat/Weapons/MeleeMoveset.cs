@@ -199,11 +199,11 @@ namespace Hedgewitch.Combat
                     name = "Stab",
                     damage = 16f,
                     windup = 0.1f, active = 0.08f, recovery = 0.26f, cancelPoint = 0.5f, comboWindow = 0f,
-                    range = 2.8f, arc = 40f,
+                    range = 3.5f, arc = 40f,
                     knockback = 4f, launch = 0f, stagger = 0.45f, propSweep = 6f, hitStop = 0.04f,
                     lunge = 6f, moveScale = 0.1f,
-                    // Pointed low and forward like the flick then pushed straight out
-                    swingFrom = new Vector3(60f, 0f, 0f), swingTo = new Vector3(65f, 0f, 0f), thrust = 0.8f
+                    // Held almost level with a slight dip towards small enemies then pushed straight out
+                    swingFrom = new Vector3(12f, 0f, 0f), swingTo = new Vector3(8f, 0f, 0f), thrust = 1.3f
                 }
             };
         }

@@ -216,7 +216,7 @@ namespace Hedgewitch.Combat.Tests
         {
             CreatePlayer();
             BroomWeapon broom = AddWeapon<BroomWeapon>("Broom");
-            CreateEnemy(new Vector3(0f, 0f, 2.9f));
+            CreateEnemy(new Vector3(0f, 0f, 3.4f));
             yield return null;
             inventory.Equip(0);
 
