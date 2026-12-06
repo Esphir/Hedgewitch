@@ -79,8 +79,8 @@ MonoBehaviour:
     finisher: 0
     windup: 0.1
     active: 0.08
-    recovery: 0.26
-    cancelPoint: 0.5
+    recovery: 0.35
+    cancelPoint: 1
     comboWindow: 0
     range: 3.5
     arc: 40
