@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: Broom_DashSweep
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
   eventName: BroomDash
-  clips:
-  - {fileID: 8300000, guid: a6e15d8f79c1b93429818b1b829d04d0, type: 3}
+  clips: []
   output: {fileID: 2120864182475350172, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 0.1
   volumeVariation: 0
@@ -26,3 +25,5 @@ MonoBehaviour:
   loop: 0
   maxInstances: 2
   minRetriggerInterval: 0.1
+  canBeMuffled: 1
+  reverbSend: 1

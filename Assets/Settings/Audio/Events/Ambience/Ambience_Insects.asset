@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72b778e83c6e1ad45aba8e955294b715, type: 3}
   m_Name: Ambience_Insects
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
-  eventName: 
-  clips: []
+  eventName: Insects
+  clips:
+  - {fileID: 8300000, guid: 77c2de8274b5c444c820d59be28c3f6e, type: 3}
   output: {fileID: 8859048181797692638, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
-  volume: 1
+  volume: 0.3
   volumeVariation: 0
   pitchOffset: 0
   pitchVariation: 0

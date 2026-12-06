@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72b778e83c6e1ad45aba8e955294b715, type: 3}
   m_Name: Vacuum_SuckUpObject
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
-  eventName: 
+  eventName: VacuumSuckObj
   clips:
   - {fileID: 8300000, guid: 97eacdefb3229c24daecc3776448ba5b, type: 3}
   output: {fileID: 2120864182475350172, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
@@ -26,3 +26,5 @@ MonoBehaviour:
   loop: 0
   maxInstances: 6
   minRetriggerInterval: 0.03
+  canBeMuffled: 1
+  reverbSend: 1

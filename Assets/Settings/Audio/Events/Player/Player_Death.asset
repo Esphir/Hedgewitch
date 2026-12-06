@@ -14,16 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
   eventName: PlayerDeath
   clips:
-  - {fileID: 8300000, guid: 47427f7e18c9ed649a8f2013946d872f, type: 3}
   - {fileID: 8300000, guid: b22610d4b7ceff846b8475bb6e33030c, type: 3}
   output: {fileID: 1393994945047727352, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
-  volume: 1
+  volume: 0.6
   volumeVariation: 0
   pitchOffset: 0
-  pitchVariation: 0
+  pitchVariation: 1.73
   spatialBlend: 1
   minDistance: 2
   maxDistance: 30
   loop: 0
   maxInstances: 1
   minRetriggerInterval: 0.5
+  canBeMuffled: 1
+  reverbSend: 1

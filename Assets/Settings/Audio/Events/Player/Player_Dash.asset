@@ -19,10 +19,12 @@ MonoBehaviour:
   volume: 0.1
   volumeVariation: 0
   pitchOffset: 7.7
-  pitchVariation: 0.5
+  pitchVariation: 1.4
   spatialBlend: 1
   minDistance: 2
   maxDistance: 30
   loop: 0
   maxInstances: 2
   minRetriggerInterval: 0.1
+  canBeMuffled: 1
+  reverbSend: 1

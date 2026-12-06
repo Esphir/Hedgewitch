@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72b778e83c6e1ad45aba8e955294b715, type: 3}
   m_Name: Ambience_Stream
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
-  eventName: 
-  clips: []
+  eventName: WaterStream
+  clips:
+  - {fileID: 8300000, guid: c83747990c1afde45acf2e4b896612c0, type: 3}
   output: {fileID: 8859048181797692638, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
-  volume: 1
+  volume: 0.5
   volumeVariation: 0
   pitchOffset: 0
   pitchVariation: 0
