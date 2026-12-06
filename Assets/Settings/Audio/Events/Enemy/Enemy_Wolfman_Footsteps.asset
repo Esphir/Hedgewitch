@@ -13,20 +13,17 @@ MonoBehaviour:
   m_Name: Enemy_Wolfman_Footsteps
   m_EditorClassIdentifier: AudioStudio::AudioStudio.SoundEvent
   eventName: 
-  clips:
-  - {fileID: 8300000, guid: 9aa36f74a36024245b4be47a19a50562, type: 3}
-  - {fileID: 8300000, guid: e1342d7955a96b2468d30b8067dc06b7, type: 3}
-  - {fileID: 8300000, guid: 9d6cde096c915be46b2bceea17b47513, type: 3}
+  clips: []
   output: {fileID: 6166831066798427719, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 1
   volumeVariation: 0.15
   pitchOffset: 0
-  pitchVariation: 1.5
+  pitchVariation: 1
   spatialBlend: 1
   minDistance: 2
   maxDistance: 30
   loop: 0
   maxInstances: 6
-  minRetriggerInterval: 0.06
+  minRetriggerInterval: 0.05
   canBeMuffled: 1
   reverbSend: 1

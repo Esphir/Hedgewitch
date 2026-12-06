@@ -13,18 +13,17 @@ MonoBehaviour:
   m_Name: Enemy_Wolfman_Attack
   m_EditorClassIdentifier: AudioStudio::AudioStudio.SoundEvent
   eventName: 
-  clips:
-  - {fileID: 8300000, guid: c3ed6ca39141bcc48ab8137b316b99bf, type: 3}
+  clips: []
   output: {fileID: 6166831066798427719, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 1
-  volumeVariation: 0.1
+  volumeVariation: 0
   pitchOffset: 0
-  pitchVariation: 1.5
+  pitchVariation: 1
   spatialBlend: 1
   minDistance: 2
   maxDistance: 30
   loop: 0
   maxInstances: 4
-  minRetriggerInterval: 0.08
+  minRetriggerInterval: 0.1
   canBeMuffled: 1
   reverbSend: 1

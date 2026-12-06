@@ -59,10 +59,10 @@ namespace Hedgewitch.Audio.EditorTools
             }),
             (typeof(EnemySfxProfile), "EnemySfx_Wolfman", new[]
             {
-                ("footsteps", new SoundEventSpec("Enemy_Wolfman_Footsteps", "Enemies", 1f, 6, 0.06f).Varied(1.5f, 0.15f)),
-                ("windUp", new SoundEventSpec("Enemy_Wolfman_WindUp", "Enemies", 1f, 3, 0.15f).Varied(1.5f, 0.1f)),
-                ("attack", new SoundEventSpec("Enemy_Wolfman_Attack", "Enemies", 1f, 4, 0.08f).Varied(1.5f, 0.1f)),
-                ("hurt", new SoundEventSpec("Enemy_Wolfman_Hurt", "Enemies", 1f, 4, 0.05f).Varied(1.5f, 0.1f)),
+                ("footsteps", new SoundEventSpec("Enemy_Wolfman_Footsteps", "Enemies", 1f, 6, 0.05f).Varied(1f, 0.15f)),
+                ("windUp", new SoundEventSpec("Enemy_Wolfman_WindUp", "Enemies", 1f, 3, 0.15f).Varied(1f, 0f)),
+                ("attack", new SoundEventSpec("Enemy_Wolfman_Attack", "Enemies", 1f, 4, 0.1f).Varied(1f, 0f)),
+                ("hurt", new SoundEventSpec("Enemy_Wolfman_Hurt", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f)),
                 ("death", new SoundEventSpec("Enemy_Wolfman_Death", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f))
             }),
             (typeof(EnemySfxProfile), "EnemySfx_Clerk", new[]
