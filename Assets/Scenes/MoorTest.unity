@@ -1054,9 +1054,23 @@ MonoBehaviour:
   - name: Bruiser
     prefab: {fileID: 8472691916994680960, guid: 8a8add3995e5cc548a8ac9b6604ac0fd, type: 3}
     hotkey: 16
+    groupSize: 1
+    groupSpread: 2.5
   - name: Basic Enemy
     prefab: {fileID: 5153854333560587276, guid: 425cf96b94be65e42be789132acb89f6, type: 3}
     hotkey: 28
+    groupSize: 1
+    groupSpread: 2.5
+  - name: Wolfman Pack
+    prefab: {fileID: 1161125866624364399, guid: 2bbff2cf8e9008641811f47a84305c1c, type: 3}
+    hotkey: 36
+    groupSize: 5
+    groupSpread: 2.5
+  - name: Clerk
+    prefab: {fileID: 8457702051334439452, guid: 6e2f9a1ee07eba24b8f74127dcc17e9c, type: 3}
+    hotkey: 17
+    groupSize: 1
+    groupSpread: 2.5
   spawnPoints:
   - {fileID: 1007172817}
   - {fileID: 1155500616}

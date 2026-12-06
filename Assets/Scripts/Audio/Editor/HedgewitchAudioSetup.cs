@@ -56,6 +56,22 @@ namespace Hedgewitch.Audio.EditorTools
                 ("attack", new SoundEventSpec("Enemy_Bruiser_Attack", "Enemies", 1f, 4, 0.1f).Varied(1f, 0f)),
                 ("hurt", new SoundEventSpec("Enemy_Bruiser_Hurt", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f)),
                 ("death", new SoundEventSpec("Enemy_Bruiser_Death", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f))
+            }),
+            (typeof(EnemySfxProfile), "EnemySfx_Wolfman", new[]
+            {
+                ("footsteps", new SoundEventSpec("Enemy_Wolfman_Footsteps", "Enemies", 1f, 6, 0.06f).Varied(1.5f, 0.15f)),
+                ("windUp", new SoundEventSpec("Enemy_Wolfman_WindUp", "Enemies", 1f, 3, 0.15f).Varied(1.5f, 0.1f)),
+                ("attack", new SoundEventSpec("Enemy_Wolfman_Attack", "Enemies", 1f, 4, 0.08f).Varied(1.5f, 0.1f)),
+                ("hurt", new SoundEventSpec("Enemy_Wolfman_Hurt", "Enemies", 1f, 4, 0.05f).Varied(1.5f, 0.1f)),
+                ("death", new SoundEventSpec("Enemy_Wolfman_Death", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f))
+            }),
+            (typeof(EnemySfxProfile), "EnemySfx_Clerk", new[]
+            {
+                ("footsteps", new SoundEventSpec("Enemy_Clerk_Footsteps", "Enemies", 1f, 4, 0.05f).Varied(1f, 0.15f)),
+                ("windUp", new SoundEventSpec("Enemy_Clerk_WindUp", "Enemies", 1f, 3, 0.2f).Varied(1f, 0f)),
+                ("attack", new SoundEventSpec("Enemy_Clerk_Attack", "Enemies", 1f, 4, 0.1f).Varied(1f, 0f)),
+                ("hurt", new SoundEventSpec("Enemy_Clerk_Hurt", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f)),
+                ("death", new SoundEventSpec("Enemy_Clerk_Death", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f))
             })
         };
 

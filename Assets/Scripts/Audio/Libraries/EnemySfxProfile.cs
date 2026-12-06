@@ -8,6 +8,10 @@ namespace Hedgewitch.Audio
     public class EnemySfxProfile : SfxLibrary
     {
         [SerializeField] private SoundEvent footsteps;
+
+        [Tooltip("Played as the attack is telegraphed. Leave empty to play Attack then instead.")]
+        [OptionalSlot] [SerializeField] private SoundEvent windUp;
+
         [SerializeField] private SoundEvent attack;
         [SerializeField] private SoundEvent hurt;
 
@@ -15,6 +19,7 @@ namespace Hedgewitch.Audio
         [SerializeField] private SoundEvent death;
 
         public SoundEvent Footsteps => footsteps;
+        public SoundEvent WindUp => windUp;
         public SoundEvent Attack => attack;
         public SoundEvent Hurt => hurt;
         public SoundEvent Death => death;

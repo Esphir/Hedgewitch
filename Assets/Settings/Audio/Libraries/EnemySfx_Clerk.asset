@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b78c599d475d7274bb6faa495d53ff0c, type: 3}
+  m_Name: EnemySfx_Clerk
+  m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.EnemySfxProfile
+  extraSounds: []
+  footsteps: {fileID: 11400000, guid: 71e932b3324950847a48842b3ad667c8, type: 2}
+  windUp: {fileID: 11400000, guid: 8f7fa32e6b26ff94ba484904e68aec0e, type: 2}
+  attack: {fileID: 11400000, guid: 0dbfcdb2603eed54682b65cb3f255fb6, type: 2}
+  hurt: {fileID: 11400000, guid: f371573795c492546a63c525eeefe317, type: 2}
+  death: {fileID: 11400000, guid: 00b13885adfd76d49a78870e6cf249dd, type: 2}

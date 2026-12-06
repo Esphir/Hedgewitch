@@ -19,7 +19,7 @@ namespace Hedgewitch.Audio.Hooks
         private readonly FootstepTracker footsteps = new FootstepTracker();
         private Health health;
         private BasicEnemyAgent agent;
-        private BruiserAgent bruiser;
+        private GroundEnemyAgent ground;
         private bool dead;
 
         public EnemySfxProfile Profile => profile;
@@ -28,7 +28,7 @@ namespace Hedgewitch.Audio.Hooks
         {
             health = GetComponent<Health>();
             agent = GetComponent<BasicEnemyAgent>();
-            bruiser = GetComponent<BruiserAgent>();
+            ground = GetComponent<GroundEnemyAgent>();
         }
 
         private void OnEnable()
@@ -42,9 +42,10 @@ namespace Hedgewitch.Audio.Hooks
                 dead = !health.IsAlive;
             }
 
-            if (bruiser != null)
+            if (ground != null)
             {
-                bruiser.AttackStarted += HandleAttackStarted;
+                ground.AttackStarted += HandleAttackStarted;
+                ground.AttackReleased += HandleAttackReleased;
             }
 
             if (!dead)
@@ -61,9 +62,10 @@ namespace Hedgewitch.Audio.Hooks
                 health.Defeated -= HandleDefeated;
             }
 
-            if (bruiser != null)
+            if (ground != null)
             {
-                bruiser.AttackStarted -= HandleAttackStarted;
+                ground.AttackStarted -= HandleAttackStarted;
+                ground.AttackReleased -= HandleAttackReleased;
             }
 
             MusicThreats.Unregister(transform);
@@ -94,15 +96,30 @@ namespace Hedgewitch.Audio.Hooks
             Play(profile != null ? profile.Footsteps : null);
         }
 
-        // Ready for when enemies can attack
         public void PlayAttack()
         {
             Play(profile != null ? profile.Attack : null);
         }
 
-        private void HandleAttackStarted(BruiserAgent attacker)
+        // With a wind up sound the attack sound waits for the swing or shot itself
+        private void HandleAttackStarted(GroundEnemyAgent attacker)
         {
-            PlayAttack();
+            if (profile != null && profile.WindUp != null)
+            {
+                Play(profile.WindUp);
+            }
+            else
+            {
+                PlayAttack();
+            }
+        }
+
+        private void HandleAttackReleased(GroundEnemyAgent attacker)
+        {
+            if (profile != null && profile.WindUp != null)
+            {
+                PlayAttack();
+            }
         }
 
         private void HandleDamaged(DamageInfo info, DamageResult result)

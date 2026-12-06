@@ -5,7 +5,6 @@ using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using Hedgewitch.Audio;
 using Hedgewitch.Audio.EditorTools;
@@ -182,10 +181,10 @@ namespace Hedgewitch.Combat.EditorTools
             GameObject spawnerObject = new GameObject("Enemy Spawner");
             EnemySpawner spawner = spawnerObject.AddComponent<EnemySpawner>();
             SerializedObject spawnerData = new SerializedObject(spawner);
-            SerializedProperty options = spawnerData.FindProperty("options");
-            options.arraySize = 2;
-            SetOption(options.GetArrayElementAtIndex(0), "Bruiser", BruiserPrefabPath, Key.B);
-            SetOption(options.GetArrayElementAtIndex(1), "Basic Enemy", BasicEnemyPrefabPath, Key.N);
+            spawnerData.FindProperty("options").arraySize = 0;
+            spawnerData.ApplyModifiedPropertiesWithoutUndo();
+            EnsureSpawnerOptions(spawner);
+            spawnerData.Update();
             SerializedProperty points = spawnerData.FindProperty("spawnPoints");
             points.arraySize = spawnPoints.Length;
             for (int i = 0; i < spawnPoints.Length; i++)
@@ -211,13 +210,6 @@ namespace Hedgewitch.Combat.EditorTools
             }
 
             respawnData.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void SetOption(SerializedProperty option, string optionName, string prefabPath, Key hotkey)
-        {
-            option.FindPropertyRelative("name").stringValue = optionName;
-            option.FindPropertyRelative("prefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            option.FindPropertyRelative("hotkey").intValue = (int)hotkey;
         }
 
         private static void BakeNavMesh(NavMeshSurface surface)

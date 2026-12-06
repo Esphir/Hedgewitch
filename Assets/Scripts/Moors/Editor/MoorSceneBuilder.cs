@@ -4,7 +4,6 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using Hedgewitch.Audio;
 using Hedgewitch.Audio.EditorTools;
@@ -116,10 +115,10 @@ namespace Hedgewitch.Moors.EditorTools
         {
             EnemySpawner spawner = new GameObject("Enemy Spawner").AddComponent<EnemySpawner>();
             SerializedObject spawnerData = new SerializedObject(spawner);
-            SerializedProperty options = spawnerData.FindProperty("options");
-            options.arraySize = 2;
-            SetOption(options.GetArrayElementAtIndex(0), "Bruiser", TestArenaSetup.BruiserPrefabPath, Key.B);
-            SetOption(options.GetArrayElementAtIndex(1), "Basic Enemy", TestArenaSetup.BasicEnemyPrefabPath, Key.N);
+            spawnerData.FindProperty("options").arraySize = 0;
+            spawnerData.ApplyModifiedPropertiesWithoutUndo();
+            TestArenaSetup.EnsureSpawnerOptions(spawner);
+            spawnerData.Update();
             SerializedProperty points = spawnerData.FindProperty("spawnPoints");
             points.arraySize = spawnPoints.Length;
             for (int i = 0; i < spawnPoints.Length; i++)
@@ -142,13 +141,6 @@ namespace Hedgewitch.Moors.EditorTools
             }
 
             respawnData.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void SetOption(SerializedProperty option, string optionName, string prefabPath, Key hotkey)
-        {
-            option.FindPropertyRelative("name").stringValue = optionName;
-            option.FindPropertyRelative("prefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            option.FindPropertyRelative("hotkey").intValue = (int)hotkey;
         }
 
         private static void AddToBuildSettings()

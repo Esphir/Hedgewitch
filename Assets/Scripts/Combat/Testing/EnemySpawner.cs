@@ -19,6 +19,12 @@ namespace Hedgewitch.Combat.Testing
 
             [Tooltip("Spawns one at the mouse cursor. None turns the hotkey off.")]
             public Key hotkey = Key.None;
+
+            [Tooltip("How many come at once, such as a pack of wolves.")]
+            [Min(1)] public int groupSize = 1;
+
+            [Tooltip("Metres a group scatters around the spawn point.")]
+            [Min(0f)] public float groupSpread = 2.5f;
         }
 
         [SerializeField] private List<SpawnOption> options = new List<SpawnOption>();
@@ -75,12 +81,33 @@ namespace Hedgewitch.Combat.Testing
             }
         }
 
+        // Spawns the option's whole group around the point and returns the first one
         public GameObject SpawnAt(int optionIndex, Vector3 point)
         {
             if (optionIndex < 0 || optionIndex >= options.Count || options[optionIndex].prefab == null)
             {
                 return null;
             }
+
+            SpawnOption option = options[optionIndex];
+            GameObject first = null;
+            for (int i = 0; i < option.groupSize; i++)
+            {
+                Vector2 scatter = i == 0 ? Vector2.zero : Random.insideUnitCircle * option.groupSpread;
+                GameObject enemy = SpawnOne(option, point + new Vector3(scatter.x, 0f, scatter.y));
+                if (enemy == null)
+                {
+                    break;
+                }
+
+                first = first != null ? first : enemy;
+            }
+
+            return first;
+        }
+
+        private GameObject SpawnOne(SpawnOption option, Vector3 point)
+        {
 
             if (AliveCount >= maxAlive)
             {
@@ -94,7 +121,7 @@ namespace Hedgewitch.Combat.Testing
             }
 
             warnedFull = false;
-            GameObject prefab = options[optionIndex].prefab;
+            GameObject prefab = option.prefab;
 
             // Snap to the navmesh then lift so the capsule's feet sit on the floor
             if (NavMesh.SamplePosition(point, out NavMeshHit hit, 4f, NavMesh.AllAreas))
@@ -107,7 +134,7 @@ namespace Hedgewitch.Combat.Testing
 
             Quaternion facing = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             GameObject enemy = Instantiate(prefab, point, facing);
-            enemy.name = $"{options[optionIndex].name} {alive.Count + 1}";
+            enemy.name = $"{option.name} {alive.Count + 1}";
             alive.Add(enemy);
             return enemy;
         }

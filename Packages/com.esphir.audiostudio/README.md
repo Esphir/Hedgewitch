@@ -59,7 +59,7 @@ With no code at all, a **Sound Emitter** component plays a sound on start, enabl
 
 ## Your own libraries
 
-Make a class that extends `SfxLibrary` with `SoundEvent` fields. Each field becomes a named slot that `library.Find("SlotName")` returns. Mark slots that must loop with `[LoopingSlot]` so the validator checks them. A plain **Sound Library** asset (Assets > Create > Audio Studio > Sound Library) needs no code at all.
+Make a class that extends `SfxLibrary` with `SoundEvent` fields. Each field becomes a named slot that `library.Find("SlotName")` returns. Mark slots that must loop with `[LoopingSlot]` so the validator checks them, and slots that may stay empty with `[OptionalSlot]` so it does not list them as missing. A plain **Sound Library** asset (Assets > Create > Audio Studio > Sound Library) needs no code at all.
 
 ## Swapping in Wwise
 

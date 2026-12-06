@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b78c599d475d7274bb6faa495d53ff0c, type: 3}
+  m_Name: EnemySfx_Wolfman
+  m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.EnemySfxProfile
+  extraSounds: []
+  footsteps: {fileID: 11400000, guid: b3bee2491c6f97b4980b6fe5b938bfe5, type: 2}
+  windUp: {fileID: 11400000, guid: 60316454155da4a408ffa7de27b310b4, type: 2}
+  attack: {fileID: 11400000, guid: 3e30ec0bf84097d46a54ea9b55c6975c, type: 2}
+  hurt: {fileID: 11400000, guid: 2de593e11a75cc1478f58cebf4770ceb, type: 2}
+  death: {fileID: 11400000, guid: 899703d88e7ef564895f0a84f7875b05, type: 2}

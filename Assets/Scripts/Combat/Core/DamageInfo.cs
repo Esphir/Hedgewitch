@@ -13,7 +13,8 @@ namespace Hedgewitch.Combat
         Ranged = 1 << 1,
         Vacuum = 1 << 2,
         Heavy = 1 << 3,
-        Finisher = 1 << 4
+        Finisher = 1 << 4,
+        Acid = 1 << 5
     }
 
     public struct DamageInfo

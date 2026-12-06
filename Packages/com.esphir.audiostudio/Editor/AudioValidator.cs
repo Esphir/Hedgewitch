@@ -92,6 +92,11 @@ namespace AudioStudio.EditorTools
 
                     if (sound == null)
                     {
+                        if (SlotHas<OptionalSlotAttribute>(library.GetType(), property.name))
+                        {
+                            continue;
+                        }
+
                         report.Issues.Add(new Issue
                         {
                             Severity = Severity.Unassigned,
@@ -100,7 +105,7 @@ namespace AudioStudio.EditorTools
                             Message = $"{slot} has no sound event"
                         });
                     }
-                    else if (IsLoopingSlot(library.GetType(), property.name) && !sound.Loop)
+                    else if (SlotHas<LoopingSlotAttribute>(library.GetType(), property.name) && !sound.Loop)
                     {
                         report.Issues.Add(new Issue
                         {
@@ -136,15 +141,15 @@ namespace AudioStudio.EditorTools
             return report;
         }
 
-        // Slots marked [LoopingSlot] on the library type must hold a looping sound
-        private static bool IsLoopingSlot(System.Type type, string field)
+        // Whether the library field behind a slot carries a marker such as [LoopingSlot] or [OptionalSlot]
+        private static bool SlotHas<T>(System.Type type, string field) where T : System.Attribute
         {
             for (System.Type current = type; current != null && current != typeof(SfxLibrary); current = current.BaseType)
             {
                 System.Reflection.FieldInfo info = current.GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly);
                 if (info != null)
                 {
-                    return System.Attribute.IsDefined(info, typeof(LoopingSlotAttribute));
+                    return System.Attribute.IsDefined(info, typeof(T));
                 }
             }
 
