@@ -88,4 +88,4 @@ MonoBehaviour:
     m_RotationOrder: 4
   smoothing: 0.5
   overlayFadeOut: 1
-  holdWhileDead: 0
+  holdWhileDead: 1

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.EnemySfxProfile
   extraSounds: []
   footsteps: {fileID: 11400000, guid: d24c06669025ea2468ad4cd0a7f47c7a, type: 2}
+  windUp: {fileID: 11400000, guid: bedd14ecd87a7b14b86aba3beace84cd, type: 2}
   attack: {fileID: 11400000, guid: c72258439501d5a40beb83ade345d3c5, type: 2}
   hurt: {fileID: 11400000, guid: 6e80b506730644a4786e2cb31233e777, type: 2}
   death: {fileID: 11400000, guid: 8ef9e63bf669cbc4f8625dec78a4dbd0, type: 2}

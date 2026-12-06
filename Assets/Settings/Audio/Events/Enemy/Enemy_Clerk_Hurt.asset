@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Enemy_Clerk_Hurt
   m_EditorClassIdentifier: AudioStudio::AudioStudio.SoundEvent
   eventName: 
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: af66388fd5b1dce47939282f935f08f3, type: 3}
   output: {fileID: 6166831066798427719, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
-  volume: 1
+  volume: 0.5
   volumeVariation: 0
   pitchOffset: 0
-  pitchVariation: 1
+  pitchVariation: 1.25
   spatialBlend: 1
   minDistance: 2
   maxDistance: 30

@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72b778e83c6e1ad45aba8e955294b715, type: 3}
   m_Name: Enemy_Clerk_WindUp
   m_EditorClassIdentifier: AudioStudio::AudioStudio.SoundEvent
-  eventName: 
-  clips: []
+  eventName: ClerkWindup
+  clips:
+  - {fileID: 8300000, guid: efb28a82613a7fc4f99a3f6590d27990, type: 3}
   output: {fileID: 6166831066798427719, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 1
   volumeVariation: 0

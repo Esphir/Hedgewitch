@@ -12,8 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72b778e83c6e1ad45aba8e955294b715, type: 3}
   m_Name: Enemy_Clerk_Footsteps
   m_EditorClassIdentifier: AudioStudio::AudioStudio.SoundEvent
-  eventName: 
-  clips: []
+  eventName: ClerkFootstep
+  clips:
+  - {fileID: 8300000, guid: d793feeb0b1055e4e84bb6d7d920ffe2, type: 3}
+  - {fileID: 8300000, guid: 566e4c793a53c3545ab941ca7ab2fe8e, type: 3}
   output: {fileID: 6166831066798427719, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 1
   volumeVariation: 0.15

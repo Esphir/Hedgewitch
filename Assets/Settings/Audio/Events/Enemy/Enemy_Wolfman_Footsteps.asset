@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: Enemy_Wolfman_Footsteps
   m_EditorClassIdentifier: AudioStudio::AudioStudio.SoundEvent
   eventName: 
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: e1342d7955a96b2468d30b8067dc06b7, type: 3}
+  - {fileID: 8300000, guid: 9d6cde096c915be46b2bceea17b47513, type: 3}
   output: {fileID: 6166831066798427719, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 1
   volumeVariation: 0.15

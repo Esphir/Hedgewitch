@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
   eventName: 
   clips:
-  - {fileID: 8300000, guid: 87a6295ebf02b014695b4a86dc54bdff, type: 3}
+  - {fileID: 8300000, guid: cae39f5e32ed8b244b81011d4cde6dbf, type: 3}
   output: {fileID: -2211280461910039449, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
-  volume: 0.4
+  volume: 0.3
   volumeVariation: 0
   pitchOffset: 0
   pitchVariation: 0
@@ -26,3 +26,5 @@ MonoBehaviour:
   loop: 1
   maxInstances: 1
   minRetriggerInterval: 0
+  canBeMuffled: 1
+  reverbSend: 1

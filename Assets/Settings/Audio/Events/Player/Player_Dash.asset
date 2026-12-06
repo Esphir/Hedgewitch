@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
   eventName: PlayerDash
   clips:
-  - {fileID: 8300000, guid: a6e15d8f79c1b93429818b1b829d04d0, type: 3}
+  - {fileID: 8300000, guid: b1a71d2acfa46484fb57c959fd32a9d5, type: 3}
   output: {fileID: 1393994945047727352, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
-  volume: 0.1
+  volume: 0.027
   volumeVariation: 0
-  pitchOffset: 7.7
+  pitchOffset: 12.72
   pitchVariation: 1.4
   spatialBlend: 1
   minDistance: 2

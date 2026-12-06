@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Enemy_Wolfman_Hurt
   m_EditorClassIdentifier: AudioStudio::AudioStudio.SoundEvent
   eventName: 
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: c3ed6ca39141bcc48ab8137b316b99bf, type: 3}
   output: {fileID: 6166831066798427719, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 1
   volumeVariation: 0
