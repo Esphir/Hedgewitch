@@ -41,6 +41,7 @@ namespace Hedgewitch.Combat.Testing
 
         private readonly List<GameObject> alive = new List<GameObject>();
         private bool warnedFull;
+        private int packsSpawned;
 
         public IReadOnlyList<SpawnOption> Options => options;
 
@@ -90,6 +91,12 @@ namespace Hedgewitch.Combat.Testing
             }
 
             SpawnOption option = options[optionIndex];
+            bool group = option.groupSize > 1;
+            if (group)
+            {
+                packsSpawned++;
+            }
+
             GameObject first = null;
             for (int i = 0; i < option.groupSize; i++)
             {
@@ -98,6 +105,12 @@ namespace Hedgewitch.Combat.Testing
                 if (enemy == null)
                 {
                     break;
+                }
+
+                // Group members are named after the enemy and the pack they came in with
+                if (group)
+                {
+                    enemy.name = $"{option.prefab.name} {i + 1} (Pack {packsSpawned})";
                 }
 
                 first = first != null ? first : enemy;

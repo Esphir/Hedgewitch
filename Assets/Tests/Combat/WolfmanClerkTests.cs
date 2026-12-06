@@ -198,6 +198,21 @@ namespace Hedgewitch.Combat.Tests
 
             Assert.AreEqual(5, pack.Length);
             Assert.AreEqual(5, spawner.AliveCount);
+            foreach (WolfmanAgent wolf in pack)
+            {
+                StringAssert.EndsWith("(Pack 1)", wolf.name, "all five should be named as one pack");
+            }
+
+            spawner.Spawn(0);
+            yield return null;
+            int secondPack = 0;
+            foreach (WolfmanAgent wolf in Object.FindObjectsByType<WolfmanAgent>())
+            {
+                spawned.Add(wolf.gameObject);
+                secondPack += wolf.name.EndsWith("(Pack 2)") ? 1 : 0;
+            }
+
+            Assert.AreEqual(5, secondPack, "the next press should bring a second pack");
         }
 
         [UnityTest]
