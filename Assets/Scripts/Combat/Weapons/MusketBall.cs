@@ -1,4 +1,4 @@
-// Musket ball that sphere casts its whole path each frame so it never tunnels
+// Musket ball that sweeps its whole path each frame so it never tunnels and can hit enemies at any height on its line
 using System;
 using UnityEngine;
 
@@ -9,6 +9,7 @@ namespace Hedgewitch.Combat
         private static Material fallbackTrailMaterial;
 
         private readonly RaycastHit[] hits = new RaycastHit[16];
+        private readonly RaycastHit[] columnHits = new RaycastHit[16];
 
         private Vector3 velocity;
         private float remainingRange;
@@ -18,6 +19,9 @@ namespace Hedgewitch.Combat
         private Action<RaycastHit, Vector3> onHit;
         private Vector3 firstSweepStart;
         private bool hasFirstSweep;
+        private float columnBelow;
+        private float columnAbove;
+        private bool useColumn;
         private TrailRenderer trail;
         private bool finished;
 
@@ -56,6 +60,7 @@ namespace Hedgewitch.Combat
             firstSweepStart = sweepStart;
             hasFirstSweep = true;
             finished = false;
+            useColumn = false;
 
             if (trail == null)
             {
@@ -67,6 +72,14 @@ namespace Hedgewitch.Combat
                 trail.Clear();
                 trail.emitting = true;
             }
+        }
+
+        // Enemies anywhere from this far below to this far above the ball are hit while scenery only stops it at its own height
+        public void SetHitColumn(float below, float above)
+        {
+            columnBelow = Mathf.Max(0f, below);
+            columnAbove = Mathf.Max(0f, above);
+            useColumn = columnBelow + columnAbove > 0f;
         }
 
         private void Update()
@@ -91,27 +104,22 @@ namespace Hedgewitch.Combat
             int count = Physics.SphereCastNonAlloc(
                 from, radius, direction, hits, distance, hitMask, QueryTriggerInteraction.Ignore);
 
-            int nearestIndex = -1;
-            float nearest = float.MaxValue;
-            for (int i = 0; i < count; i++)
-            {
-                Transform hitTransform = hits[i].transform;
-                if (hitTransform == null || (ignoreRoot != null && hitTransform.IsChildOf(ignoreRoot)))
-                {
-                    continue;
-                }
+            bool found = FindNearest(hits, count, false, out RaycastHit hit);
 
-                if (hits[i].distance < nearest)
+            if (useColumn)
+            {
+                int columnCount = Physics.CapsuleCastNonAlloc(
+                    from + Vector3.down * columnBelow, from + Vector3.up * columnAbove, radius, direction,
+                    columnHits, distance, hitMask, QueryTriggerInteraction.Ignore);
+                if (FindNearest(columnHits, columnCount, true, out RaycastHit enemy) && (!found || enemy.distance < hit.distance))
                 {
-                    nearest = hits[i].distance;
-                    nearestIndex = i;
+                    hit = enemy;
+                    found = true;
                 }
             }
 
-            if (nearestIndex >= 0)
+            if (found)
             {
-                RaycastHit hit = hits[nearestIndex];
-
                 // A cast starting inside a collider reports zero so fall back to the start
                 if (hit.distance <= 0f && hit.point == Vector3.zero)
                 {
@@ -132,6 +140,36 @@ namespace Hedgewitch.Combat
                 Landed?.Invoke(this, transform.position, null);
                 Finish();
             }
+        }
+
+        // Closest hit that is not the shooter and optionally only things with health
+        private bool FindNearest(RaycastHit[] results, int count, bool onlyDamageable, out RaycastHit nearestHit)
+        {
+            nearestHit = default;
+            float nearest = float.MaxValue;
+            bool found = false;
+            for (int i = 0; i < count; i++)
+            {
+                Transform hitTransform = results[i].transform;
+                if (hitTransform == null || (ignoreRoot != null && hitTransform.IsChildOf(ignoreRoot)))
+                {
+                    continue;
+                }
+
+                if (onlyDamageable && results[i].collider.GetComponentInParent<IDamageable>() == null)
+                {
+                    continue;
+                }
+
+                if (results[i].distance < nearest)
+                {
+                    nearest = results[i].distance;
+                    nearestHit = results[i];
+                    found = true;
+                }
+            }
+
+            return found;
         }
 
         private void Finish()

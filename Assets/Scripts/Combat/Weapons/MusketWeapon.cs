@@ -102,11 +102,8 @@ namespace Hedgewitch.Combat
 
         [Min(0.001f)] [SerializeField] private float projectileRadius = 0.12f;
 
-        [Tooltip("Upward facing surfaces this close to the witch's feet count as floor, so aiming at them fires a level shot.")]
-        [Min(0f)] [SerializeField] private float floorTolerance = 0.25f;
-
-        [Tooltip("Steepest the shot tilts up or down to reach what is under the cursor, in degrees.")]
-        [Range(0f, 80f)] [SerializeField] private float maxShotPitch = 45f;
+        [Tooltip("Shots fly level towards the cursor and hit any enemy on that line from the ground up to this many metres above the witch's feet, so short and tall enemies are both hit. Walls still stop shots at barrel height.")]
+        [Min(0.1f)] [SerializeField] private float hitHeight = 3f;
 
         [Tooltip("Degrees between balls when more than one is fired per shot.")]
         [Range(0f, 30f)] [SerializeField] private float extraShotSpread = 5f;
@@ -224,7 +221,7 @@ namespace Hedgewitch.Combat
             set => projectileSpeed = Mathf.Max(1f, value);
         }
 
-        // Where the cursor crossed muzzle height on the last shot
+        // The point at barrel height the last shot was lined up on
         public Vector3 LastAimTarget { get; private set; }
 
         // The surface point under the cursor on the last shot
@@ -356,14 +353,14 @@ namespace Hedgewitch.Combat
             Vector3 facing = ShotFacing(origin, out Vector3 target, out bool hasTarget);
             Vector3 direction = facing;
 
-            // Fire from where the muzzle really is so the shot crosses the target even mid turn
+            // Level from where the muzzle really is so the line crosses the cursor spot even mid turn
             if (hasTarget)
             {
-                Vector3 fromMuzzle = target - origin;
-                Vector3 flat = new Vector3(fromMuzzle.x, 0f, fromMuzzle.z);
+                Vector3 flat = target - origin;
+                flat.y = 0f;
                 if (flat.sqrMagnitude > 0.01f && Vector3.Dot(flat, facing) > 0f)
                 {
-                    direction = ClampPitch(fromMuzzle, maxShotPitch);
+                    direction = flat.normalized;
                 }
             }
 
@@ -447,8 +444,8 @@ namespace Hedgewitch.Combat
             return Quaternion.AngleAxis(-turn, Vector3.up) * toTarget;
         }
 
-        // The isometric camera looks down so the cursor ray meets things at many heights
-        // Anything standing under the cursor is aimed at directly and open floor gives a level shot
+        // Whatever the cursor touches gives the spot on the ground to shoot towards at barrel height
+        // Hovering an enemy lines the shot up through it and open floor uses where the cursor meets the ground
         private bool TryGetShotTarget(Vector3 muzzlePosition, out Vector3 target)
         {
             target = Vector3.zero;
@@ -458,19 +455,9 @@ namespace Hedgewitch.Combat
                 return false;
             }
 
-            if (aim.TryGetAimSurface(out Vector3 point, out Vector3 normal) && !IsFloor(point, normal))
-            {
-                target = point;
-                return true;
-            }
-
-            target = aim.AimPointAtHeight(muzzlePosition.y);
+            Vector3 point = aim.TryGetAimSurface(out Vector3 surface, out _) ? surface : aim.AimPointAtHeight(FeetHeight());
+            target = new Vector3(point.x, muzzlePosition.y, point.z);
             return true;
-        }
-
-        private bool IsFloor(Vector3 point, Vector3 normal)
-        {
-            return normal.y > 0.7f && point.y <= FeetHeight() + floorTolerance;
         }
 
         private float FeetHeight()
@@ -478,20 +465,6 @@ namespace Hedgewitch.Combat
             Transform owner = OwnerRoot;
             Collider body = owner.GetComponent<Collider>();
             return body != null ? body.bounds.min.y : owner.position.y;
-        }
-
-        private static Vector3 ClampPitch(Vector3 direction, float maxPitch)
-        {
-            Vector3 flat = new Vector3(direction.x, 0f, direction.z);
-            float flatLength = flat.magnitude;
-            float pitch = Mathf.Atan2(direction.y, flatLength) * Mathf.Rad2Deg;
-            if (Mathf.Abs(pitch) <= maxPitch)
-            {
-                return direction.normalized;
-            }
-
-            float clamped = Mathf.Sign(pitch) * maxPitch * Mathf.Deg2Rad;
-            return (flat / flatLength * Mathf.Cos(clamped) + Vector3.up * Mathf.Sin(clamped)).normalized;
         }
 
         // First sweep starts on the witch centre line so close targets are not skipped
@@ -652,6 +625,10 @@ namespace Hedgewitch.Combat
                 hitLayers,
                 OwnerRoot,
                 (hit, travel) => HandleBallHit(hit, travel, hitDamage, hitKnockback, hitStagger));
+
+            // Enemies are hit from just below the feet up to the hit height whatever height the ball flies at
+            float feet = FeetHeight();
+            ball.SetHitColumn(origin.y - (feet - 0.5f), feet + hitHeight - origin.y);
 
             BallLaunched?.Invoke(this, ball);
         }

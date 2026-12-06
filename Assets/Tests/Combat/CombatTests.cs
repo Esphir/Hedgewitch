@@ -367,6 +367,94 @@ namespace Hedgewitch.Combat.Tests
             }
         }
 
+        // Witch with a real 2 m body so the shot's hit column is measured from her feet
+        private MusketWeapon CreateGunner()
+        {
+            CreatePlayer();
+            CapsuleCollider body = player.AddComponent<CapsuleCollider>();
+            body.height = 2f;
+            body.radius = 0.4f;
+            MusketWeapon musket = AddWeapon<MusketWeapon>("Musket");
+            driver.AimOffset = Vector3.forward * 8f;
+            return musket;
+        }
+
+        private GameObject CreateBlock(Vector3 position, Vector3 size)
+        {
+            GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            block.name = "Test Block";
+            block.transform.position = position;
+            block.transform.localScale = size;
+            spawned.Add(block);
+            return block;
+        }
+
+        [UnityTest]
+        public IEnumerator The_musket_hits_short_and_tall_enemies_on_the_aim_line()
+        {
+            MusketWeapon musket = CreateGunner();
+            musket.ReloadTime = 0.1f;
+
+            // Wolfman sized enemy standing well below barrel height
+            (Rigidbody shortBody, _, _) = CreateEnemy(new Vector3(0f, -0.7f, 8f));
+            shortBody.transform.localScale = new Vector3(0.6f, 0.3f, 0.6f);
+            yield return null;
+            inventory.Equip(0);
+
+            driver.PressPrimary();
+            yield return WaitForHits(1);
+            Assert.AreEqual(1, hits.Count, "a short enemy on the line should be hit even though the ball flies over its head");
+            Object.DestroyImmediate(shortBody.gameObject);
+
+            // Tall enemy whose body starts above the barrel
+            CreateEnemy(new Vector3(0f, 1.6f, 8f));
+            yield return new WaitForSeconds(0.3f);
+            driver.PressPrimary();
+            yield return WaitForHits(2);
+            Assert.AreEqual(2, hits.Count, "an enemy high above the barrel on the line should be hit");
+        }
+
+        [UnityTest]
+        public IEnumerator Walls_block_musket_shots_but_low_rocks_do_not()
+        {
+            MusketWeapon musket = CreateGunner();
+            musket.ReloadTime = 0.1f;
+            (Rigidbody enemy, _, _) = CreateEnemy(new Vector3(0f, -0.7f, 8f));
+            enemy.transform.localScale = new Vector3(0.6f, 0.3f, 0.6f);
+
+            // Rock below barrel height between the witch and the enemy
+            GameObject rock = CreateBlock(new Vector3(0f, -0.7f, 4f), new Vector3(1.5f, 0.6f, 1f));
+            yield return null;
+            inventory.Equip(0);
+
+            driver.PressPrimary();
+            yield return WaitForHits(1);
+            Assert.AreEqual(1, hits.Count, "a low rock should not stop the shot");
+            Object.DestroyImmediate(rock);
+
+            // Wall taller than the witch
+            CreateBlock(new Vector3(0f, 0.5f, 4f), new Vector3(4f, 3f, 0.4f));
+            yield return new WaitForSeconds(0.3f);
+            driver.PressPrimary();
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(1, hits.Count, "a wall should stop the shot before it reaches the enemy");
+        }
+
+        [UnityTest]
+        public IEnumerator Spray_pellets_hit_short_enemies_on_the_aim_line()
+        {
+            MusketWeapon musket = CreateGunner();
+            musket.Mode = MusketMode.Spray;
+            (Rigidbody enemy, _, _) = CreateEnemy(new Vector3(0f, -0.7f, 3f));
+            enemy.transform.localScale = new Vector3(0.8f, 0.3f, 0.8f);
+            yield return null;
+            inventory.Equip(0);
+
+            driver.PressPrimary();
+            yield return new WaitForSeconds(0.6f);
+            Assert.GreaterOrEqual(hits.Count, 2, "pellets should hit a short enemy close in front");
+        }
+
         [UnityTest]
         public IEnumerator The_gloves_do_nothing_until_an_upgrade_gives_them_an_ability()
         {
