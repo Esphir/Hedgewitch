@@ -1,4 +1,4 @@
-// Musket ball that sweeps its whole path each frame so it never tunnels and can hit enemies at any height on its line
+// Musket ball that sweeps its whole path each frame so it never tunnels and forgives near misses on enemies
 using System;
 using UnityEngine;
 
@@ -21,6 +21,7 @@ namespace Hedgewitch.Combat
         private bool hasFirstSweep;
         private float columnBelow;
         private float columnAbove;
+        private float columnRadius;
         private bool useColumn;
         private TrailRenderer trail;
         private bool finished;
@@ -74,12 +75,13 @@ namespace Hedgewitch.Combat
             }
         }
 
-        // Enemies anywhere from this far below to this far above the ball are hit while scenery only stops it at its own height
-        public void SetHitColumn(float below, float above)
+        // Enemies within this reach above below and beside the ball are hit while scenery only stops it at its real size
+        public void SetHitColumn(float below, float above, float width)
         {
             columnBelow = Mathf.Max(0f, below);
             columnAbove = Mathf.Max(0f, above);
-            useColumn = columnBelow + columnAbove > 0f;
+            columnRadius = Mathf.Max(radius, width);
+            useColumn = columnBelow + columnAbove > 0f || columnRadius > radius;
         }
 
         private void Update()
@@ -109,7 +111,7 @@ namespace Hedgewitch.Combat
             if (useColumn)
             {
                 int columnCount = Physics.CapsuleCastNonAlloc(
-                    from + Vector3.down * columnBelow, from + Vector3.up * columnAbove, radius, direction,
+                    from + Vector3.down * columnBelow, from + Vector3.up * columnAbove, columnRadius, direction,
                     columnHits, distance, hitMask, QueryTriggerInteraction.Ignore);
                 if (FindNearest(columnHits, columnCount, true, out RaycastHit enemy) && (!found || enemy.distance < hit.distance))
                 {
