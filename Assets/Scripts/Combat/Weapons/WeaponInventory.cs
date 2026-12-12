@@ -1,4 +1,4 @@
-// The weapon belt where slot order matches the number keys
+// The weapon belt where slot order matches the number keys and controller buttons reach straight for their weapon
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,6 +15,9 @@ namespace Hedgewitch.Combat
         [Tooltip("Slot in hand at the start. -1 starts empty-handed.")]
         [SerializeField] private int startingSlot;
 
+        [Tooltip("How long a controller button for another weapon waits for the current attack to finish before cutting it short, in seconds.")]
+        [Min(0f)] [SerializeField] private float switchBuffer = 0.3f;
+
         [Header("Wiring (found on this object if left empty)")]
         [Tooltip("A component implementing ICombatInput.")]
         [SerializeField] private MonoBehaviour inputSource;
@@ -26,6 +29,10 @@ namespace Hedgewitch.Combat
         [SerializeField] private MonoBehaviour motorSource;
 
         private int currentIndex = -1;
+        private int handIndex = -1;
+        private int pendingIndex = -1;
+        private CombatInputFrame pendingFrame;
+        private float pendingTime;
 
         public ICombatInput Input { get; private set; }
 
@@ -77,6 +84,8 @@ namespace Hedgewitch.Combat
         {
             if (Input == null || InputSuspended)
             {
+                // A press made before a dash should not fire when it ends
+                pendingIndex = -1;
                 return;
             }
 
@@ -90,11 +99,126 @@ namespace Hedgewitch.Combat
             {
                 Cycle(frame.CycleSlot);
             }
+            else if (frame.ChangeHandPressed)
+            {
+                ChangeHand();
+            }
+
+            QueueReach(frame);
+            frame.MeleePressed = false;
+            frame.HeavyPressed = false;
+            frame.SpinPressed = false;
+            frame.RangedPressed = false;
+
+            // Switch once the current attack is done or has waited long enough
+            if (pendingIndex >= 0)
+            {
+                Weapon holding = Current;
+                bool ready = pendingIndex == currentIndex || holding == null || !holding.IsBusy || Time.time - pendingTime >= switchBuffer;
+                if (ready)
+                {
+                    if (Equip(pendingIndex))
+                    {
+                        frame.PrimaryPressed |= pendingFrame.PrimaryPressed;
+                        frame.SecondaryPressed |= pendingFrame.SecondaryPressed;
+                        frame.SpinPressed = pendingFrame.SpinPressed;
+                    }
+
+                    pendingIndex = -1;
+                }
+            }
 
             Weapon current = Current;
             if (current != null)
             {
                 current.TickInput(frame);
+            }
+        }
+
+        // Works out which weapon a controller attack button wants and what it should do with it
+        private void QueueReach(in CombatInputFrame frame)
+        {
+            int index = -1;
+            CombatInputFrame reach = new CombatInputFrame { SelectSlot = -1 };
+
+            if (frame.RangedPressed)
+            {
+                index = IndexOf(WeaponSlot.Ranged);
+                reach.PrimaryPressed = true;
+            }
+            else if (frame.SpinPressed)
+            {
+                index = IndexOf(WeaponSlot.Melee);
+                reach.SpinPressed = true;
+            }
+            else if (frame.MeleePressed || frame.HeavyPressed)
+            {
+                index = HandIndex();
+                reach.PrimaryPressed = frame.MeleePressed;
+                reach.SecondaryPressed = frame.HeavyPressed && !frame.MeleePressed;
+            }
+
+            if (index < 0)
+            {
+                return;
+            }
+
+            pendingIndex = index;
+            pendingFrame = reach;
+            pendingTime = Time.time;
+        }
+
+        // The broom or gloves whichever was last in hand
+        private int HandIndex()
+        {
+            if (IsHand(currentIndex))
+            {
+                return currentIndex;
+            }
+
+            return IsHand(handIndex) ? handIndex : IndexOf(WeaponSlot.Melee);
+        }
+
+        private bool IsHand(int index)
+        {
+            return index >= 0 && index < weapons.Count && weapons[index] != null && weapons[index].Slot != WeaponSlot.Ranged;
+        }
+
+        private int IndexOf(WeaponSlot slot)
+        {
+            for (int i = 0; i < weapons.Count; i++)
+            {
+                if (weapons[i] != null && weapons[i].Slot == slot)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        // Swaps to the next non ranged weapon so the musket stays on its own button
+        public void ChangeHand()
+        {
+            int start = HandIndex();
+            if (weapons.Count == 0)
+            {
+                return;
+            }
+
+            for (int i = 1; i <= weapons.Count; i++)
+            {
+                int index = ((start < 0 ? -1 : start) + i + weapons.Count) % weapons.Count;
+                if (IsHand(index) && index != start)
+                {
+                    Equip(index);
+                    return;
+                }
+            }
+
+            if (IsHand(start))
+            {
+                Equip(start);
             }
         }
 
@@ -117,6 +241,10 @@ namespace Hedgewitch.Combat
             currentIndex = index;
             Weapon next = weapons[index];
             next.Equip();
+            if (next.Slot != WeaponSlot.Ranged)
+            {
+                handIndex = index;
+            }
 
             WeaponChanged?.Invoke(previous, next);
             return true;
@@ -213,6 +341,11 @@ namespace Hedgewitch.Combat
                 if (currentIndex >= index)
                 {
                     currentIndex++;
+                }
+
+                if (handIndex >= index)
+                {
+                    handIndex++;
                 }
             }
 

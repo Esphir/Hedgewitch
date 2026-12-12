@@ -17,6 +17,7 @@ namespace Hedgewitch.Combat.Tests
         private bool primaryQueued;
         private bool secondaryQueued;
         private int slotQueued = -1;
+        private CombatInputFrame padQueued;
 
         public bool HasAim => true;
 
@@ -37,6 +38,17 @@ namespace Hedgewitch.Combat.Tests
 
         public void SelectSlot(int index) => slotQueued = index;
 
+        // Controller buttons from the Hedgewitch scheme
+        public void PressMelee() => padQueued.MeleePressed = true;
+
+        public void PressHeavy() => padQueued.HeavyPressed = true;
+
+        public void PressSpin() => padQueued.SpinPressed = true;
+
+        public void PressRanged() => padQueued.RangedPressed = true;
+
+        public void PressChangeHand() => padQueued.ChangeHandPressed = true;
+
         public CombatInputFrame ReadCombatInput()
         {
             CombatInputFrame frame = new CombatInputFrame
@@ -46,9 +58,15 @@ namespace Hedgewitch.Combat.Tests
                 SecondaryPressed = secondaryQueued,
                 SecondaryHeld = secondaryQueued,
                 SelectSlot = slotQueued,
-                CycleSlot = 0
+                CycleSlot = 0,
+                MeleePressed = padQueued.MeleePressed,
+                HeavyPressed = padQueued.HeavyPressed,
+                SpinPressed = padQueued.SpinPressed,
+                RangedPressed = padQueued.RangedPressed,
+                ChangeHandPressed = padQueued.ChangeHandPressed
             };
 
+            padQueued = default;
             primaryQueued = false;
             secondaryQueued = false;
             slotQueued = -1;
@@ -444,6 +462,74 @@ namespace Hedgewitch.Combat.Tests
             yield return null;
             Assert.AreEqual(1, ability.Presses, "an added ability should get the button presses");
             Assert.AreEqual(1, emptyUses);
+        }
+
+        [UnityTest]
+        public IEnumerator Controller_buttons_reach_straight_for_their_weapon()
+        {
+            CreatePlayer();
+            BroomWeapon broom = AddWeapon<BroomWeapon>("Broom");
+            MusketWeapon musket = AddWeapon<MusketWeapon>("Musket");
+            musket.ReloadTime = 0.1f;
+            driver.AimOffset = Vector3.forward * 8f;
+            CreateEnemy(new Vector3(0f, 0f, 8f));
+            yield return null;
+            inventory.Equip(0);
+
+            driver.PressRanged();
+            yield return WaitForHits(1);
+            Assert.AreSame(musket, inventory.Current, "B should bring out the musket");
+            Assert.AreEqual(1, hits.Count, "B should fire the musket straight away");
+
+            int spins = 0;
+            broom.SwingStarted += (weapon, _) => spins += weapon.CurrentAttack == BroomAttack.Spin ? 1 : 0;
+            yield return new WaitForSeconds(0.2f);
+            driver.PressSpin();
+            yield return null;
+            yield return null;
+            Assert.AreSame(broom, inventory.Current, "Y should bring the broom back");
+            Assert.AreEqual(1, spins, "Y should spin without charging");
+
+            yield return new WaitForSeconds(1.5f);
+            driver.PressRanged();
+            yield return null;
+            yield return null;
+            driver.PressMelee();
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreSame(broom, inventory.Current, "X should go back to the broom after a shot");
+            Assert.AreEqual(BroomAttack.Sweep, broom.CurrentAttack, "X should sweep");
+            Assert.AreEqual(0f, broom.SpinChargeProgress, "X never charges a spin");
+        }
+
+        [UnityTest]
+        public IEnumerator Changing_weapon_swaps_broom_and_gloves_and_skips_the_musket()
+        {
+            CreatePlayer();
+            BroomWeapon broom = AddWeapon<BroomWeapon>("Broom");
+            MusketWeapon musket = AddWeapon<MusketWeapon>("Musket");
+            GlovesItem gloves = AddWeapon<GlovesItem>("Gloves");
+            TestGloveAbility ability = gloves.gameObject.AddComponent<TestGloveAbility>();
+            gloves.AddAbility(ability);
+            yield return null;
+            inventory.Equip(0);
+
+            driver.PressChangeHand();
+            yield return null;
+            Assert.AreSame(gloves, inventory.Current, "the right trigger should skip the musket");
+
+            driver.PressRanged();
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreSame(musket, inventory.Current);
+
+            driver.PressMelee();
+            yield return null;
+            yield return null;
+            Assert.AreSame(gloves, inventory.Current, "X should return to the gloves since they were last in hand");
+            Assert.AreEqual(1, ability.Presses, "X should use the gloves");
+
+            driver.PressChangeHand();
+            yield return null;
+            Assert.AreSame(broom, inventory.Current, "the right trigger should come back round to the broom");
         }
 
 #if UNITY_EDITOR

@@ -123,7 +123,11 @@ namespace Hedgewitch.Combat
 
         public override void TickInput(in CombatInputFrame input)
         {
-            if (input.SecondaryPressed)
+            if (input.SpinPressed)
+            {
+                Buffer(BroomAttack.Spin);
+            }
+            else if (input.SecondaryPressed)
             {
                 Buffer(BroomAttack.Stab);
             }

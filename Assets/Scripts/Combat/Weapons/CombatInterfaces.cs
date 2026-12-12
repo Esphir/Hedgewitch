@@ -21,6 +21,20 @@ namespace Hedgewitch.Combat
 
         public bool DashPressed;
 
+        // Controller buttons that each reach for their own weapon and switch to it first
+        // Light and heavy attack with the broom or gloves
+        public bool MeleePressed;
+        public bool HeavyPressed;
+
+        // Broom spin straight away without charging
+        public bool SpinPressed;
+
+        // Musket shot
+        public bool RangedPressed;
+
+        // Swaps between the broom and gloves
+        public bool ChangeHandPressed;
+
         // Where the player is steering in world space with length up to 1
         public Vector3 MoveDirection;
     }

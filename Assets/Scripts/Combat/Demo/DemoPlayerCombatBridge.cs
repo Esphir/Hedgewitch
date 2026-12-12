@@ -73,6 +73,11 @@ namespace Hedgewitch.Combat.Demo
                 SelectSlot = input.SelectedSlot,
                 CycleSlot = input.CycleDirection,
                 DashPressed = input.DashPressed,
+                MeleePressed = input.MeleePressed,
+                HeavyPressed = input.StabPressed,
+                SpinPressed = input.SpinPressed,
+                RangedPressed = input.RangedPressed,
+                ChangeHandPressed = input.ChangeWeaponPressed,
                 MoveDirection = controller != null ? controller.MoveIntent : Vector3.zero
             };
         }

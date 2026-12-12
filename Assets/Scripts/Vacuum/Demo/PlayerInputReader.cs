@@ -39,6 +39,24 @@ namespace Hedgewitch.Vacuum.Demo
 
         public bool DashPressed { get; private set; }
 
+        // Controller attack buttons that each reach for their own weapon
+        public bool MeleePressed { get; private set; }
+
+        public bool StabPressed { get; private set; }
+
+        public bool SpinPressed { get; private set; }
+
+        public bool RangedPressed { get; private set; }
+
+        public bool ChangeWeaponPressed { get; private set; }
+
+        // Bound ready for features that are not built yet
+        public bool PickupPressed { get; private set; }
+
+        public bool WitchLadderPressed { get; private set; }
+
+        public bool PausePressed { get; private set; }
+
         public float CameraRotate { get; private set; }
 
         public float CameraZoom { get; private set; }
@@ -55,11 +73,11 @@ namespace Hedgewitch.Vacuum.Demo
         [SerializeField]
         private InputAction pointerAction = new InputAction("Pointer", InputActionType.Value, expectedControlType: "Vector2");
 
-        [Tooltip("Primary: light attack, fire, suck. Kept under its old name so existing scenes keep their bindings.")]
+        [Tooltip("Primary: light attack, fire, suck with whatever is in hand. Mouse and keyboard only, the controller uses the buttons below. Kept under its old name so existing scenes keep their bindings.")]
         [SerializeField]
         private InputAction suckAction = new InputAction("Suck", InputActionType.Button);
 
-        [Tooltip("Secondary: heavy attack.")]
+        [Tooltip("Secondary: heavy attack with whatever is in hand. Mouse only, the controller uses Stab below.")]
         [SerializeField]
         private InputAction secondaryAction = new InputAction("Secondary", InputActionType.Button);
 
@@ -72,9 +90,11 @@ namespace Hedgewitch.Vacuum.Demo
         [SerializeField]
         private InputAction weaponSlot3Action = new InputAction("WeaponSlot3", InputActionType.Button);
 
+        [Tooltip("Unbound by default because the controller swaps weapons with the right trigger.")]
         [SerializeField]
         private InputAction nextWeaponAction = new InputAction("NextWeapon", InputActionType.Button);
 
+        [Tooltip("Unbound by default because the controller swaps weapons with the right trigger.")]
         [SerializeField]
         private InputAction previousWeaponAction = new InputAction("PreviousWeapon", InputActionType.Button);
 
@@ -87,6 +107,38 @@ namespace Hedgewitch.Vacuum.Demo
 
         [SerializeField]
         private InputAction cameraRotateAction = new InputAction("CameraRotate", InputActionType.Value, expectedControlType: "Axis");
+
+        [Tooltip("Controller light attack with the broom or gloves. Pad X.")]
+        [SerializeField]
+        private InputAction meleeAction = new InputAction("Melee", InputActionType.Button);
+
+        [Tooltip("Controller heavy attack with the broom or gloves. Pad left trigger.")]
+        [SerializeField]
+        private InputAction stabAction = new InputAction("Stab", InputActionType.Button);
+
+        [Tooltip("Controller broom spin. Pad Y.")]
+        [SerializeField]
+        private InputAction spinAction = new InputAction("Spin", InputActionType.Button);
+
+        [Tooltip("Controller musket shot. Pad B.")]
+        [SerializeField]
+        private InputAction rangedAction = new InputAction("Ranged", InputActionType.Button);
+
+        [Tooltip("Controller swap between the broom and gloves. Pad right trigger.")]
+        [SerializeField]
+        private InputAction changeWeaponAction = new InputAction("ChangeWeapon", InputActionType.Button);
+
+        [Tooltip("Pick something up. Nothing uses it yet. Pad right bumper.")]
+        [SerializeField]
+        private InputAction pickupAction = new InputAction("Pickup", InputActionType.Button);
+
+        [Tooltip("Open the Witch Ladder. Nothing uses it yet. Pad View.")]
+        [SerializeField]
+        private InputAction witchLadderAction = new InputAction("WitchLadder", InputActionType.Button);
+
+        [Tooltip("Pause. Nothing uses it yet. Pad Menu.")]
+        [SerializeField]
+        private InputAction pauseAction = new InputAction("Pause", InputActionType.Button);
 
         [SerializeField]
         private InputAction cameraZoomAction = new InputAction("CameraZoom", InputActionType.Value, expectedControlType: "Axis");
@@ -106,7 +158,9 @@ namespace Hedgewitch.Vacuum.Demo
                 moveAction, aimAction, pointerAction, suckAction, secondaryAction,
                 weaponSlot1Action, weaponSlot2Action, weaponSlot3Action,
                 nextWeaponAction, previousWeaponAction,
-                jumpAction, dashAction, cameraRotateAction, cameraZoomAction
+                jumpAction, dashAction, cameraRotateAction, cameraZoomAction,
+                meleeAction, stabAction, spinAction, rangedAction, changeWeaponAction,
+                pickupAction, witchLadderAction, pauseAction
             };
         }
 
@@ -134,6 +188,14 @@ namespace Hedgewitch.Vacuum.Demo
             CycleDirection = 0;
             JumpPressed = false;
             DashPressed = false;
+            MeleePressed = false;
+            StabPressed = false;
+            SpinPressed = false;
+            RangedPressed = false;
+            ChangeWeaponPressed = false;
+            PickupPressed = false;
+            WitchLadderPressed = false;
+            PausePressed = false;
         }
 
         private void Update()
@@ -146,6 +208,14 @@ namespace Hedgewitch.Vacuum.Demo
             SecondaryPressed = secondaryAction.WasPressedThisFrame();
             JumpPressed = jumpAction.WasPressedThisFrame();
             DashPressed = dashAction.WasPressedThisFrame();
+            MeleePressed = meleeAction.WasPressedThisFrame();
+            StabPressed = stabAction.WasPressedThisFrame();
+            SpinPressed = spinAction.WasPressedThisFrame();
+            RangedPressed = rangedAction.WasPressedThisFrame();
+            ChangeWeaponPressed = changeWeaponAction.WasPressedThisFrame();
+            PickupPressed = pickupAction.WasPressedThisFrame();
+            WitchLadderPressed = witchLadderAction.WasPressedThisFrame();
+            PausePressed = pauseAction.WasPressedThisFrame();
             CameraRotate = cameraRotateAction.ReadValue<float>();
             CameraZoom = cameraZoomAction.ReadValue<float>();
 
@@ -191,6 +261,14 @@ namespace Hedgewitch.Vacuum.Demo
             dashAction ??= new InputAction("Dash", InputActionType.Button);
             cameraRotateAction ??= new InputAction("CameraRotate", InputActionType.Value, expectedControlType: "Axis");
             cameraZoomAction ??= new InputAction("CameraZoom", InputActionType.Value, expectedControlType: "Axis");
+            meleeAction ??= new InputAction("Melee", InputActionType.Button);
+            stabAction ??= new InputAction("Stab", InputActionType.Button);
+            spinAction ??= new InputAction("Spin", InputActionType.Button);
+            rangedAction ??= new InputAction("Ranged", InputActionType.Button);
+            changeWeaponAction ??= new InputAction("ChangeWeapon", InputActionType.Button);
+            pickupAction ??= new InputAction("Pickup", InputActionType.Button);
+            witchLadderAction ??= new InputAction("WitchLadder", InputActionType.Button);
+            pauseAction ??= new InputAction("Pause", InputActionType.Button);
         }
 
         private void EnsureDefaultBindings()
@@ -224,14 +302,12 @@ namespace Hedgewitch.Vacuum.Demo
             if (suckAction.bindings.Count == 0)
             {
                 suckAction.AddBinding("<Mouse>/leftButton");
-                suckAction.AddBinding("<Gamepad>/rightTrigger");
                 suckAction.AddBinding("<Keyboard>/f");
             }
 
             if (secondaryAction.bindings.Count == 0)
             {
                 secondaryAction.AddBinding("<Mouse>/rightButton");
-                secondaryAction.AddBinding("<Gamepad>/leftTrigger");
             }
 
             if (weaponSlot1Action.bindings.Count == 0)
@@ -252,15 +328,6 @@ namespace Hedgewitch.Vacuum.Demo
                 weaponSlot3Action.AddBinding("<Keyboard>/numpad3");
             }
 
-            if (nextWeaponAction.bindings.Count == 0)
-            {
-                nextWeaponAction.AddBinding("<Gamepad>/rightShoulder");
-            }
-
-            if (previousWeaponAction.bindings.Count == 0)
-            {
-                previousWeaponAction.AddBinding("<Gamepad>/leftShoulder");
-            }
 
             if (dashAction.bindings.Count == 0)
             {
@@ -278,6 +345,47 @@ namespace Hedgewitch.Vacuum.Demo
             if (cameraZoomAction.bindings.Count == 0)
             {
                 cameraZoomAction.AddBinding("<Mouse>/scroll/y");
+            }
+
+            // Controller layout from the Hedgewitch controller scheme, set by button position so Switch pads match too
+            if (meleeAction.bindings.Count == 0)
+            {
+                meleeAction.AddBinding("<Gamepad>/buttonWest");
+            }
+
+            if (stabAction.bindings.Count == 0)
+            {
+                stabAction.AddBinding("<Gamepad>/leftTrigger");
+            }
+
+            if (spinAction.bindings.Count == 0)
+            {
+                spinAction.AddBinding("<Gamepad>/buttonNorth");
+            }
+
+            if (rangedAction.bindings.Count == 0)
+            {
+                rangedAction.AddBinding("<Gamepad>/buttonEast");
+            }
+
+            if (changeWeaponAction.bindings.Count == 0)
+            {
+                changeWeaponAction.AddBinding("<Gamepad>/rightTrigger");
+            }
+
+            if (pickupAction.bindings.Count == 0)
+            {
+                pickupAction.AddBinding("<Gamepad>/rightShoulder");
+            }
+
+            if (witchLadderAction.bindings.Count == 0)
+            {
+                witchLadderAction.AddBinding("<Gamepad>/select");
+            }
+
+            if (pauseAction.bindings.Count == 0)
+            {
+                pauseAction.AddBinding("<Gamepad>/start");
             }
         }
 #else
