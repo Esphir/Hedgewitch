@@ -131,6 +131,12 @@ namespace Hedgewitch.Combat.Demo
 
                 case MusketWeapon musket:
                     builder.Append(musket.Mode).Append(": ");
+                    if (musket.IsCharging)
+                    {
+                        builder.AppendLine($"Charging {Bar(musket.ChargeProgress)} {musket.ChargeProgress:P0}");
+                        break;
+                    }
+
                     builder.AppendLine(musket.IsLoaded
                         ? "Loaded"
                         : $"Reloading {Bar(musket.ReloadProgress)} {musket.ReloadProgress:P0}");

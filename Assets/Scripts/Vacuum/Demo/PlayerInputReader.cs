@@ -48,6 +48,8 @@ namespace Hedgewitch.Vacuum.Demo
 
         public bool RangedPressed { get; private set; }
 
+        public bool RangedHeld { get; private set; }
+
         public bool ChangeWeaponPressed { get; private set; }
 
         // Bound ready for features that are not built yet
@@ -205,6 +207,7 @@ namespace Hedgewitch.Vacuum.Demo
             StabPressed = false;
             SpinPressed = false;
             RangedPressed = false;
+            RangedHeld = false;
             ChangeWeaponPressed = false;
             PickupPressed = false;
             WitchLadderPressed = false;
@@ -232,6 +235,7 @@ namespace Hedgewitch.Vacuum.Demo
             StabPressed = stabAction.WasPressedThisFrame();
             SpinPressed = spinAction.WasPressedThisFrame();
             RangedPressed = rangedAction.WasPressedThisFrame();
+            RangedHeld = rangedAction.IsPressed();
             ChangeWeaponPressed = changeWeaponAction.WasPressedThisFrame();
             PickupPressed = pickupAction.WasPressedThisFrame();
             WitchLadderPressed = witchLadderAction.WasPressedThisFrame();

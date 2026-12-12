@@ -1,22 +1,66 @@
-// Flintlock musket with an ignition delay and a reload that fires a long shot a lobbed blast or a spray
+// Flintlock musket with an ignition delay and a reload that fires a long shot a lobbed blast a spray or a charged line
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Hedgewitch.Combat
 {
-    // Lob and spray are meant to be unlocked by upgrades and for now are picked by hand
+    // Lob spray and charged are meant to be unlocked by upgrades and for now are picked by hand
     public enum MusketMode
     {
         LongShot,
         Lob,
-        Spray
+        Spray,
+        Charged
+    }
+
+    [Serializable]
+    public class MusketChargeSettings
+    {
+        [Tooltip("Seconds of holding to reach full charge.")]
+        [Min(0.05f)] public float chargeTime = 0.8f;
+
+        [Tooltip("Length of the line from a quick tap, in metres.")]
+        [Min(0.5f)] public float minRange = 4f;
+
+        [Tooltip("Length of the line at full charge, in metres.")]
+        [Min(0.5f)] public float maxRange = 18f;
+
+        [Tooltip("Damage to each enemy on the line from a quick tap.")]
+        [Min(0f)] public float minDamage = 6f;
+
+        [Tooltip("Damage to each enemy on the line at full charge.")]
+        [Min(0f)] public float maxDamage = 20f;
+
+        [Tooltip("Width of the line that hits enemies, in metres.")]
+        [Min(0.05f)] public float width = 0.9f;
+
+        [Tooltip("Horizontal speed given to each enemy hit, in m/s.")]
+        [Min(0f)] public float knockback = 3f;
+
+        [Tooltip("Seconds each enemy hit loses control.")]
+        [Min(0f)] public float stagger = 0.35f;
+
+        [Tooltip("Walking speed while charging, as a fraction of normal.")]
+        [Range(0f, 1f)] public float moveScaleWhileCharging = 0.5f;
+
+        [Min(0.05f)] public float reloadTime = 1.6f;
+
+        [Tooltip("Colour of the arrow on the floor while charging. It brightens as the charge fills.")]
+        public Color indicatorColor = new Color(1f, 0.97f, 0.9f, 0.55f);
+
+        [Tooltip("Colour of the streak left by the shot.")]
+        public Color streakColor = new Color(1f, 0.95f, 0.8f, 0.9f);
+
+        [Tooltip("Optional material for the arrow and streak. A see through unlit one is made if left empty.")]
+        public Material lineMaterial;
     }
 
     [Serializable]
     public class MusketLobSettings
     {
         [Tooltip("Damage at the centre of the blast.")]
-        [Min(0f)] public float damage = 30f;
+        [Min(0f)] public float damage = 14f;
 
         [Tooltip("Radius of the blast in metres.")]
         [Min(0.1f)] public float blastRadius = 3f;
@@ -64,7 +108,7 @@ namespace Hedgewitch.Combat
         [Range(0f, 15f)] public float wobble = 3f;
 
         [Tooltip("Damage per pellet.")]
-        [Min(0f)] public float damage = 8f;
+        [Min(0f)] public float damage = 3f;
 
         [Min(1f)] public float range = 9f;
 
@@ -88,7 +132,7 @@ namespace Hedgewitch.Combat
         [SerializeField] private MusketMode mode = MusketMode.LongShot;
 
         [Header("Long Shot")]
-        [Min(0f)] [SerializeField] private float damage = 40f;
+        [Min(0f)] [SerializeField] private float damage = 18f;
 
         [Tooltip("Horizontal speed given to whatever is hit, in m/s.")]
         [Min(0f)] [SerializeField] private float knockback = 3f;
@@ -127,6 +171,10 @@ namespace Hedgewitch.Combat
 
         [Header("Spray")]
         [SerializeField] private MusketSpraySettings spray = new MusketSpraySettings();
+
+        [Header("Charged")]
+        [Tooltip("Hold the trigger to stretch a line on the floor, then let go to hit every enemy along it. Walls cut the line short.")]
+        [SerializeField] private MusketChargeSettings charge = new MusketChargeSettings();
 
         [Header("Timing")]
         [Tooltip("Delay between pulling the trigger and the shot: the flash in the pan.")]
@@ -178,6 +226,11 @@ namespace Hedgewitch.Combat
         private float kick;
         private Quaternion modelRestRotation = Quaternion.identity;
         private Vector3 modelRestPosition;
+        private bool charging;
+        private float chargeProgress;
+        private float firedCharge;
+        private LineRenderer chargeArrow;
+        private readonly HashSet<IDamageable> chargeVictims = new HashSet<IDamageable>();
 
         public override WeaponSlot Slot => WeaponSlot.Ranged;
 
@@ -212,6 +265,7 @@ namespace Hedgewitch.Combat
                     return;
                 }
 
+                CancelCharge();
                 mode = value;
                 ModeChanged?.Invoke(this);
             }
@@ -221,8 +275,31 @@ namespace Hedgewitch.Combat
 
         public MusketSpraySettings Spray => spray;
 
+        public MusketChargeSettings Charge => charge;
+
+        public bool IsCharging => charging;
+
+        // 0 just pressed and 1 fully charged
+        public float ChargeProgress => charging ? chargeProgress : 0f;
+
         // Reload time of the mode in hand
-        public float CurrentReloadTime => mode == MusketMode.Lob ? lob.reloadTime : mode == MusketMode.Spray ? spray.reloadTime : reloadTime;
+        public float CurrentReloadTime
+        {
+            get
+            {
+                switch (mode)
+                {
+                    case MusketMode.Lob:
+                        return lob.reloadTime;
+                    case MusketMode.Spray:
+                        return spray.reloadTime;
+                    case MusketMode.Charged:
+                        return charge.reloadTime;
+                    default:
+                        return reloadTime;
+                }
+            }
+        }
 
         public float ProjectileSpeed
         {
@@ -242,6 +319,10 @@ namespace Hedgewitch.Combat
         public event Action<MusketWeapon> Reloaded;
         public event Action<MusketWeapon> ModeChanged;
         public event Action<MusketWeapon, MusketShell> ShellLaunched;
+        public event Action<MusketWeapon> ChargeStarted;
+
+        // Start and end of the line at barrel height and every enemy it hit
+        public event Action<MusketWeapon, Vector3, Vector3, IReadOnlyCollection<IDamageable>> ChargedShotFired;
 
         protected override void Awake()
         {
@@ -258,10 +339,85 @@ namespace Hedgewitch.Combat
 
         public override void TickInput(in CombatInputFrame input)
         {
+            if (mode == MusketMode.Charged)
+            {
+                TickCharge(input);
+                return;
+            }
+
             if (input.PrimaryPressed)
             {
                 PullTrigger();
             }
+        }
+
+        // Holding stretches the line and letting go fires it
+        private void TickCharge(in CombatInputFrame input)
+        {
+            if (!charging)
+            {
+                if (input.PrimaryPressed)
+                {
+                    BeginCharge();
+                }
+
+                return;
+            }
+
+            if (!input.PrimaryHeld)
+            {
+                firedCharge = chargeProgress;
+                CancelCharge();
+                PullTrigger();
+                return;
+            }
+
+            float speed = Stats.AttackSpeedMultiplier / Mathf.Max(0.05f, charge.chargeTime);
+            chargeProgress = Mathf.MoveTowards(chargeProgress, 1f, Time.deltaTime * speed);
+
+            Vector3 start = SweepStart(MuzzlePosition());
+            Vector3 direction = FlatAimDirection(start);
+            ICombatMotor motor = Motor;
+            if (motor != null)
+            {
+                motor.HoldFacing(direction, 0.1f);
+                motor.HoldMoveScale(charge.moveScaleWhileCharging, 0.1f);
+            }
+
+            ShowArrow(start, direction);
+        }
+
+        private void BeginCharge()
+        {
+            if (!IsEquipped || ignitionTimer >= 0f)
+            {
+                return;
+            }
+
+            if (!loaded)
+            {
+                DryFired?.Invoke(this);
+                return;
+            }
+
+            charging = true;
+            chargeProgress = 0f;
+            ChargeStarted?.Invoke(this);
+        }
+
+        private void CancelCharge()
+        {
+            charging = false;
+            chargeProgress = 0f;
+            if (chargeArrow != null)
+            {
+                chargeArrow.enabled = false;
+            }
+        }
+
+        public override void CancelAction()
+        {
+            CancelCharge();
         }
 
         public void PullTrigger()
@@ -309,7 +465,8 @@ namespace Hedgewitch.Combat
 
         protected override void OnUnequipped()
         {
-            // Lowering the gun mid ignition fizzles the shot but stays loaded
+            // Lowering the gun mid ignition or mid charge fizzles the shot but stays loaded
+            CancelCharge();
             ignitionTimer = -1f;
             kick = 0f;
             SetFlash(0f);
@@ -386,6 +543,9 @@ namespace Hedgewitch.Combat
                     break;
                 case MusketMode.Spray:
                     FireSpray(origin, sweepStart, direction, stats);
+                    break;
+                case MusketMode.Charged:
+                    facing = FireCharged(origin, sweepStart, stats);
                     break;
                 default:
                     FireLongShot(origin, sweepStart, direction, range, stats);
@@ -529,6 +689,143 @@ namespace Hedgewitch.Combat
                 float angle = spread + UnityEngine.Random.Range(-spray.wobble, spray.wobble);
                 Vector3 shotDirection = Quaternion.AngleAxis(angle, Vector3.up) * direction;
                 SpawnBall(origin, sweepStart, shotDirection, range, spray.pelletSpeed, spray.pelletRadius, spray.damage, spray.knockback, spray.stagger);
+            }
+        }
+
+        // Hits every enemy along a flat line whose length and damage grow with the charge
+        private Vector3 FireCharged(Vector3 origin, Vector3 sweepStart, WeaponStats stats)
+        {
+            Vector3 direction = FlatAimDirection(sweepStart);
+            float range = Mathf.Lerp(charge.minRange, charge.maxRange, firedCharge) * stats.RangeMultiplier;
+            float hitDamage = Mathf.Lerp(charge.minDamage, charge.maxDamage, firedCharge);
+            int lines = 1 + stats.ExtraShots;
+            chargeVictims.Clear();
+
+            for (int i = 0; i < lines; i++)
+            {
+                float angle = (i - (lines - 1) * 0.5f) * extraShotSpread;
+                Vector3 lineDirection = Quaternion.AngleAxis(angle, Vector3.up) * direction;
+                float reach = ChargedReach(sweepStart, lineDirection, range);
+                Vector3 end = sweepStart + lineDirection * reach;
+                HitAlongLine(sweepStart, lineDirection, reach, hitDamage, stats);
+
+                MusketStreak.Create(origin, new Vector3(end.x, origin.y, end.z), charge.width * 0.25f, charge.streakColor, 0.2f, charge.lineMaterial);
+                LastAimTarget = end;
+                LastCursorPoint = end;
+                ChargedShotFired?.Invoke(this, sweepStart, end, chargeVictims);
+            }
+
+            return direction;
+        }
+
+        // How far the line gets before a wall at barrel height stops it
+        private float ChargedReach(Vector3 start, Vector3 direction, float range)
+        {
+            RaycastHit[] hits = Physics.SphereCastAll(start, projectileRadius, direction, range, hitLayers, QueryTriggerInteraction.Ignore);
+            float reach = range;
+            Transform owner = OwnerRoot;
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null || IsPartOf(hit.transform, owner) || hit.collider.GetComponentInParent<IDamageable>() != null)
+                {
+                    continue;
+                }
+
+                // Loose clutter is knocked aside rather than stopping the shot
+                if (hit.rigidbody != null && !hit.rigidbody.isKinematic)
+                {
+                    continue;
+                }
+
+                if (hit.distance > 0f && hit.distance < reach)
+                {
+                    reach = hit.distance;
+                }
+            }
+
+            return reach;
+        }
+
+        // Enemies from below the feet to head height anywhere on the line each take one hit
+        private void HitAlongLine(Vector3 start, Vector3 direction, float reach, float hitDamage, WeaponStats stats)
+        {
+            Vector3 bottom = start + Vector3.down * enemyHitReach;
+            Vector3 top = start + Vector3.up * enemyHitReach;
+            RaycastHit[] hits = Physics.CapsuleCastAll(bottom, top, charge.width * 0.5f, direction, reach, hitLayers, QueryTriggerInteraction.Ignore);
+            Transform owner = OwnerRoot;
+
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null || IsPartOf(hit.transform, owner))
+                {
+                    continue;
+                }
+
+                Vector3 point = hit.distance > 0f ? hit.point : hit.collider.ClosestPoint(start);
+                IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
+                if (target != null)
+                {
+                    if (!target.IsAlive || !chargeVictims.Add(target))
+                    {
+                        continue;
+                    }
+
+                    DealDamage(target, new DamageInfo
+                    {
+                        Amount = hitDamage * stats.DamageMultiplier,
+                        Point = point,
+                        Direction = direction,
+                        Knockback = charge.knockback * stats.KnockbackMultiplier,
+                        Launch = 0f,
+                        Stagger = charge.stagger,
+                        Tags = DamageTags.Ranged
+                    });
+                    continue;
+                }
+
+                Rigidbody prop = hit.rigidbody;
+                if (prop != null && !prop.isKinematic)
+                {
+                    float scale = 1f / Mathf.Max(1f, Mathf.Sqrt(prop.mass));
+                    prop.WakeUp();
+                    prop.AddForceAtPosition(direction * (propImpact * scale * prop.mass), point, ForceMode.Impulse);
+                }
+            }
+        }
+
+        // Arrow on the floor showing how far the shot will reach if let go now
+        private void ShowArrow(Vector3 start, Vector3 direction)
+        {
+            if (chargeArrow == null)
+            {
+                chargeArrow = MusketStreak.CreateLine("Musket Charge Arrow", charge.lineMaterial, true);
+                chargeArrow.numCapVertices = 0;
+                chargeArrow.widthCurve = MusketStreak.ArrowCurve();
+            }
+
+            float range = Mathf.Lerp(charge.minRange, charge.maxRange, chargeProgress) * Stats.RangeMultiplier;
+            float reach = ChargedReach(start, direction, range);
+            float floor = FeetHeight() + 0.05f;
+            Vector3 from = new Vector3(start.x, floor, start.z) + direction * 0.4f;
+            Vector3 to = new Vector3(start.x, floor, start.z) + direction * Mathf.Max(0.5f, reach);
+
+            chargeArrow.enabled = true;
+            chargeArrow.widthMultiplier = charge.width;
+            MusketStreak.SetArrow(chargeArrow, from, to);
+
+            // Brighter as it fills and white once full
+            Color color = charge.indicatorColor;
+            float alpha = color.a * Mathf.Lerp(0.45f, 1f, chargeProgress);
+            Color tint = chargeProgress >= 1f ? new Color(1f, 1f, 1f, Mathf.Min(1f, alpha * 1.3f)) : new Color(color.r, color.g, color.b, alpha);
+            chargeArrow.startColor = new Color(tint.r, tint.g, tint.b, tint.a * 0.5f);
+            chargeArrow.endColor = tint;
+        }
+
+        private void OnDestroy()
+        {
+            if (chargeArrow != null)
+            {
+                Destroy(chargeArrow.gameObject);
             }
         }
 

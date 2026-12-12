@@ -47,6 +47,8 @@ namespace Hedgewitch.Combat.Tests
 
         public void PressRanged() => padQueued.RangedPressed = true;
 
+        public bool HoldRanged;
+
         public void PressChangeHand() => padQueued.ChangeHandPressed = true;
 
         public CombatInputFrame ReadCombatInput()
@@ -63,6 +65,7 @@ namespace Hedgewitch.Combat.Tests
                 HeavyPressed = padQueued.HeavyPressed,
                 SpinPressed = padQueued.SpinPressed,
                 RangedPressed = padQueued.RangedPressed,
+                RangedHeld = HoldRanged || padQueued.RangedPressed,
                 ChangeHandPressed = padQueued.ChangeHandPressed
             };
 
@@ -464,6 +467,116 @@ namespace Hedgewitch.Combat.Tests
             Assert.AreEqual(1, emptyUses);
         }
 
+        private MusketWeapon CreateChargedMusket()
+        {
+            CreatePlayer();
+            MusketWeapon musket = AddWeapon<MusketWeapon>("Musket");
+            musket.Mode = MusketMode.Charged;
+            musket.Charge.chargeTime = 0.3f;
+            musket.Charge.minRange = 4f;
+            musket.Charge.maxRange = 18f;
+            driver.AimOffset = Vector3.forward * 8f;
+            return musket;
+        }
+
+        private GameObject CreateBox(Vector3 position, Vector3 size)
+        {
+            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.transform.position = position;
+            box.transform.localScale = size;
+            spawned.Add(box);
+            return box;
+        }
+
+        [UnityTest]
+        public IEnumerator A_full_charge_hits_every_enemy_along_the_line()
+        {
+            MusketWeapon musket = CreateChargedMusket();
+            CreateEnemy(new Vector3(0f, 0f, 3f));
+            CreateEnemy(new Vector3(0f, 0f, 7f));
+            CreateEnemy(new Vector3(0f, 0f, 12f));
+            CreateEnemy(new Vector3(3f, 0f, 7f));
+            yield return null;
+            inventory.Equip(0);
+
+            driver.HoldPrimary = true;
+            driver.PressPrimary();
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(musket.IsCharging, "holding should charge");
+            Assert.AreEqual(1f, musket.ChargeProgress, 0.001f);
+            Assert.AreEqual(0, hits.Count, "nothing fires until the button is let go");
+
+            driver.HoldPrimary = false;
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(3, hits.Count, "every enemy on the line should be hit and the one off to the side missed");
+            foreach (DamageInfo hit in hits)
+            {
+                Assert.AreEqual(musket.Charge.maxDamage, hit.Amount, 0.01f, "a full charge deals full damage");
+                Assert.IsTrue(hit.HasTag(DamageTags.Ranged));
+            }
+
+            Assert.IsFalse(musket.IsLoaded, "the charged shot uses the load");
+        }
+
+        [UnityTest]
+        public IEnumerator A_tap_fires_a_short_weak_line()
+        {
+            MusketWeapon musket = CreateChargedMusket();
+            CreateEnemy(new Vector3(0f, 0f, 3f));
+            CreateEnemy(new Vector3(0f, 0f, 7f));
+            yield return null;
+            inventory.Equip(0);
+
+            driver.PressPrimary();
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, hits.Count, "a tap should only reach the close enemy");
+            Assert.AreEqual(musket.Charge.minDamage, hits[0].Amount, 0.01f, "a tap deals the least damage");
+        }
+
+        [UnityTest]
+        public IEnumerator Walls_cut_the_charged_line_short_but_low_rocks_do_not()
+        {
+            CreateChargedMusket();
+            CreateBox(new Vector3(0f, -0.7f, 2f), new Vector3(1.5f, 0.6f, 1f));
+            CreateEnemy(new Vector3(0f, 0f, 4f));
+            CreateBox(new Vector3(0f, 0.5f, 6f), new Vector3(4f, 3f, 0.4f));
+            CreateEnemy(new Vector3(0f, 0f, 9f));
+            yield return null;
+            inventory.Equip(0);
+
+            driver.HoldPrimary = true;
+            driver.PressPrimary();
+            yield return new WaitForSeconds(0.5f);
+            driver.HoldPrimary = false;
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, hits.Count, "the low rock lets the shot through and the wall stops it before the far enemy");
+            Assert.Less(hits[0].Point.z, 6f);
+        }
+
+        [UnityTest]
+        public IEnumerator Holding_the_ranged_button_charges_from_the_broom()
+        {
+            CreatePlayer();
+            AddWeapon<BroomWeapon>("Broom");
+            MusketWeapon musket = AddWeapon<MusketWeapon>("Musket");
+            musket.Mode = MusketMode.Charged;
+            musket.Charge.chargeTime = 0.3f;
+            driver.AimOffset = Vector3.forward * 8f;
+            CreateEnemy(new Vector3(0f, 0f, 12f));
+            yield return null;
+            inventory.Equip(0);
+
+            driver.HoldRanged = true;
+            driver.PressRanged();
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreSame(musket, inventory.Current, "B should bring out the musket");
+            Assert.IsTrue(musket.IsCharging, "holding B should charge");
+
+            driver.HoldRanged = false;
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, hits.Count, "letting go of B should fire the charged shot");
+        }
+
         [UnityTest]
         public IEnumerator Controller_buttons_reach_straight_for_their_weapon()
         {
@@ -613,7 +726,7 @@ namespace Hedgewitch.Combat.Tests
         {
             CreatePlayer();
             MusketWeapon musket = AddWeapon<MusketWeapon>("Musket");
-            (_, Health health, _) = CreateEnemy(new Vector3(0f, 0f, 6f), maxHealth: 30f);
+            (_, Health health, _) = CreateEnemy(new Vector3(0f, 0f, 6f), maxHealth: 10f);
 
             int defeats = 0;
             inventory.Defeated += (weapon, target, info) => defeats++;

@@ -29,8 +29,9 @@ namespace Hedgewitch.Combat
         // Broom spin straight away without charging
         public bool SpinPressed;
 
-        // Musket shot
+        // Musket shot and held for the charged shot
         public bool RangedPressed;
+        public bool RangedHeld;
 
         // Swaps between the broom and gloves
         public bool ChangeHandPressed;

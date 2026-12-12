@@ -138,7 +138,7 @@ MonoBehaviour:
   displayName: Musket
   visuals:
   - {fileID: 5082620248179129981}
-  damage: 40
+  damage: 18
   knockback: 3
   stagger: 0.35
   projectileSpeed: 70

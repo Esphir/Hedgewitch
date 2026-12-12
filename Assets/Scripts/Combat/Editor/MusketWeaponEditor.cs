@@ -17,7 +17,7 @@ namespace Hedgewitch.Combat.EditorTools
 
     public static class MusketModeBar
     {
-        private static readonly string[] Labels = { "Long Shot", "Lob", "Spray" };
+        private static readonly string[] Labels = { "Long Shot", "Lob", "Spray", "Charged" };
 
         // Returns true when the mode was changed
         public static bool Draw(MusketWeapon musket)
@@ -30,7 +30,7 @@ namespace Hedgewitch.Combat.EditorTools
             EditorGUILayout.LabelField("Debug: firing mode", EditorStyles.boldLabel);
             int current = (int)musket.Mode;
             int picked = GUILayout.Toolbar(current, Labels, GUILayout.Height(24f));
-            EditorGUILayout.HelpBox("Lob and spray will be unlocked by upgrades. For now pick one here, even while playing.", MessageType.None);
+            EditorGUILayout.HelpBox("Lob, spray and charged will be unlocked by upgrades. For now pick one here, even while playing.", MessageType.None);
             if (picked == current)
             {
                 return false;

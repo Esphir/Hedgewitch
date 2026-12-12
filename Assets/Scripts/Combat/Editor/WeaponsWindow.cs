@@ -136,7 +136,7 @@ namespace Hedgewitch.Combat.EditorTools
                 return;
             }
 
-            DrawTarget(musket, null, "Long Shot, Lob and Spray each have their own damage, range and reload.");
+            DrawTarget(musket, null, "Long Shot, Lob, Spray and Charged each have their own damage, range and reload. Charged is held to stretch a line and let go to hit every enemy on it.");
         }
 
         private void DrawGloves(GlovesItem gloves)

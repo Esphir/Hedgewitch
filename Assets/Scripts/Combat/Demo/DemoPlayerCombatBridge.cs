@@ -77,6 +77,7 @@ namespace Hedgewitch.Combat.Demo
                 HeavyPressed = input.StabPressed,
                 SpinPressed = input.SpinPressed,
                 RangedPressed = input.RangedPressed,
+                RangedHeld = input.RangedHeld,
                 ChangeHandPressed = input.ChangeWeaponPressed,
                 MoveDirection = controller != null ? controller.MoveIntent : Vector3.zero
             };

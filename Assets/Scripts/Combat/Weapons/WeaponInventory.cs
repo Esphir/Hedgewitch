@@ -129,6 +129,13 @@ namespace Hedgewitch.Combat
             }
 
             Weapon current = Current;
+
+            // Holding the ranged button counts as holding the trigger so the musket can charge
+            if (current != null && current.Slot == WeaponSlot.Ranged && frame.RangedHeld)
+            {
+                frame.PrimaryHeld = true;
+            }
+
             if (current != null)
             {
                 current.TickInput(frame);
