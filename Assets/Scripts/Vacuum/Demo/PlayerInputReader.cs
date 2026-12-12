@@ -67,6 +67,7 @@ namespace Hedgewitch.Vacuum.Demo
         [SerializeField]
         private InputAction moveAction = new InputAction("Move", InputActionType.Value, expectedControlType: "Vector2");
 
+        [Tooltip("Unbound by default because the controller aims where the witch moves instead of twin stick.")]
         [SerializeField]
         private InputAction aimAction = new InputAction("Aim", InputActionType.Value, expectedControlType: "Vector2");
 
@@ -143,7 +144,7 @@ namespace Hedgewitch.Vacuum.Demo
         [SerializeField]
         private InputAction cameraZoomAction = new InputAction("CameraZoom", InputActionType.Value, expectedControlType: "Axis");
 
-        [Tooltip("Stick deflection above which aiming switches from the pointer to the stick.")]
+        [Tooltip("Controller stick push above which aiming switches from the mouse to the direction the witch moves.")]
         [Range(0.05f, 0.9f)] [SerializeField] private float stickAimDeadzone = 0.25f;
 
         private InputAction[] allActions;
@@ -234,7 +235,8 @@ namespace Hedgewitch.Vacuum.Demo
                 PointerPosition = pointer;
             }
 
-            if (AimStick.magnitude > stickAimDeadzone)
+            // Any controller use hands aim to the move stick and moving the mouse takes it back
+            if (ControllerUsed())
             {
                 UsingPointer = false;
             }
@@ -242,6 +244,17 @@ namespace Hedgewitch.Vacuum.Demo
             {
                 UsingPointer = true;
             }
+        }
+
+        private bool ControllerUsed()
+        {
+            if (MeleePressed || StabPressed || SpinPressed || RangedPressed || ChangeWeaponPressed || AimStick.magnitude > stickAimDeadzone)
+            {
+                return true;
+            }
+
+            Gamepad pad = Gamepad.current;
+            return pad != null && (pad.leftStick.ReadValue().magnitude > stickAimDeadzone || pad.buttonSouth.wasPressedThisFrame);
         }
 
         // Recreate any action cleared from script or the inspector
@@ -286,11 +299,6 @@ namespace Hedgewitch.Vacuum.Demo
                     .With("Left", "<Keyboard>/leftArrow")
                     .With("Right", "<Keyboard>/rightArrow");
                 moveAction.AddBinding("<Gamepad>/leftStick");
-            }
-
-            if (aimAction.bindings.Count == 0)
-            {
-                aimAction.AddBinding("<Gamepad>/rightStick");
             }
 
             if (pointerAction.bindings.Count == 0)

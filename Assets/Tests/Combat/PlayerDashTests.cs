@@ -5,6 +5,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using Hedgewitch.Vacuum.Demo;
 
@@ -77,6 +78,42 @@ namespace Hedgewitch.Combat.Tests
         }
 
         private static bool Emitting(ParticleSystem system) => system != null && system.emission.enabled;
+
+        private Vector3 FlatAim(VacuumAimController aim)
+        {
+            Vector3 toAim = aim.AimPointAtHeight(player.transform.position.y) - player.transform.position;
+            toAim.y = 0f;
+            return toAim.normalized;
+        }
+
+        [UnityTest]
+        public IEnumerator The_controller_aims_where_the_witch_moves_and_the_right_stick_does_nothing()
+        {
+            VacuumAimController aim = player.GetComponentInChildren<VacuumAimController>();
+            PlayerInputReader reader = Object.FindAnyObjectByType<PlayerInputReader>();
+            Assert.IsNotNull(aim);
+            Assert.IsNotNull(reader);
+
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = new Vector2(1f, 0f) });
+                yield return null;
+                yield return null;
+                Assert.IsFalse(reader.UsingPointer, "using the controller should hand aim to the move stick");
+                Assert.Greater(Vector3.Dot(FlatAim(aim), Vector3.right), 0.95f, "aim should follow the move stick");
+
+                // Letting go keeps the last direction and the right stick no longer aims
+                InputSystem.QueueStateEvent(pad, new GamepadState { rightStick = new Vector2(0f, 1f) });
+                yield return null;
+                yield return null;
+                Assert.Greater(Vector3.Dot(FlatAim(aim), Vector3.right), 0.95f, "standing still should keep aiming the last way the witch moved");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(pad);
+            }
+        }
 
         [UnityTest]
         public IEnumerator MusketDashIsAQuickRegularRoll()

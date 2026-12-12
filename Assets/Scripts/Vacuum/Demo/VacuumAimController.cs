@@ -19,11 +19,11 @@ namespace Hedgewitch.Vacuum.Demo
         [Tooltip("Furthest the aim ray is traced.")]
         [Min(1f)] [SerializeField] private float maxAimDistance = 60f;
 
-        [Header("Stick aiming")]
-        [Tooltip("How far in front of the player a stick aim point is placed.")]
+        [Header("Controller aiming")]
+        [Tooltip("The controller aims where the witch is moving and keeps the last direction when she stops. This is how far in front of her the aim point sits.")]
         [Min(1f)] [SerializeField] private float stickAimDistance = 6f;
 
-        [Tooltip("Downward tilt applied to stick aiming, so the nozzle points at the floor in front.")]
+        [Tooltip("Downward tilt applied to controller aiming, so the nozzle points at the floor in front.")]
         [Range(-45f, 45f)] [SerializeField] private float stickAimPitch = -12f;
 
         [Header("Behaviour")]
@@ -79,6 +79,13 @@ namespace Hedgewitch.Vacuum.Demo
             if (cameraRig == null && aimCamera != null)
             {
                 cameraRig = aimCamera.GetComponent<IsometricCameraRig>();
+            }
+
+            Vector3 facing = transform.root.forward;
+            facing.y = 0f;
+            if (facing.sqrMagnitude > 1e-4f)
+            {
+                stickPlanarDirection = facing.normalized;
             }
         }
 
@@ -159,7 +166,7 @@ namespace Hedgewitch.Vacuum.Demo
             VacuumNozzle nozzle = vacuum.Nozzle;
             Vector3 origin = nozzle != null ? nozzle.Origin : transform.position;
 
-            stickAiming = !input.UsingPointer && input.AimStick.sqrMagnitude > 0.04f;
+            stickAiming = !input.UsingPointer;
             if (stickAiming)
             {
                 point = ResolveStickAim(origin);
@@ -234,15 +241,19 @@ namespace Hedgewitch.Vacuum.Demo
             return found;
         }
 
+        // Aims along the move stick and holds the last direction while standing still
         private Vector3 ResolveStickAim(Vector3 origin)
         {
-            Vector2 stick = input.AimStick.normalized;
+            Vector2 stick = input.Move;
+            if (stick.sqrMagnitude > 0.04f)
+            {
+                stick.Normalize();
+                Vector3 forward = cameraRig != null ? cameraRig.PlanarForward : Vector3.forward;
+                Vector3 right = cameraRig != null ? cameraRig.PlanarRight : Vector3.right;
+                stickPlanarDirection = (forward * stick.y + right * stick.x).normalized;
+            }
 
-            Vector3 forward = cameraRig != null ? cameraRig.PlanarForward : Vector3.forward;
-            Vector3 right = cameraRig != null ? cameraRig.PlanarRight : Vector3.right;
-
-            Vector3 direction = (forward * stick.y + right * stick.x).normalized;
-            stickPlanarDirection = direction;
+            Vector3 direction = stickPlanarDirection;
             direction = Quaternion.AngleAxis(stickAimPitch, Vector3.Cross(Vector3.up, direction)) * direction;
 
             return origin + direction * stickAimDistance;
