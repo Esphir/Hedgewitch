@@ -17,6 +17,7 @@ namespace AudioStudio.EditorTools
 
         private const string ChoiceKey = "AudioStudio.LiveTuning.AfterPlay";
         private const string SnapshotKey = "AudioStudio.LiveTuning.Snapshot";
+        private const string ComponentMark = "#";
         private static readonly Dictionary<string, string> snapshot = new Dictionary<string, string>();
 
         // Entering play mode reloads scripts, so the snapshot is kept in the editor session rather than in memory
@@ -52,6 +53,34 @@ namespace AudioStudio.EditorTools
                     }
                 }
             }
+
+            // Music settings live on a component of the AudioSystem prefab rather than in their own asset
+            GameObject system = AssetDatabase.LoadAssetAtPath<GameObject>(AudioStudioPaths.SystemPrefabPath);
+            MusicManager music = system != null ? system.GetComponent<MusicManager>() : null;
+            if (music != null)
+            {
+                yield return music;
+            }
+        }
+
+        // A component is told apart from the prefab it sits on by adding its type to the path
+        private static string KeyOf(Object asset)
+        {
+            string path = AssetDatabase.GetAssetPath(asset);
+            return asset is Component ? path + ComponentMark + asset.GetType().AssemblyQualifiedName : path;
+        }
+
+        private static Object Resolve(string key)
+        {
+            int mark = key.IndexOf(ComponentMark, System.StringComparison.Ordinal);
+            if (mark < 0)
+            {
+                return AssetDatabase.LoadAssetAtPath<Object>(key);
+            }
+
+            GameObject host = AssetDatabase.LoadAssetAtPath<GameObject>(key.Substring(0, mark));
+            System.Type type = System.Type.GetType(key.Substring(mark + ComponentMark.Length));
+            return host != null && type != null ? host.GetComponent(type) : null;
         }
 
         private static void HandlePlayMode(PlayModeStateChange change)
@@ -72,7 +101,7 @@ namespace AudioStudio.EditorTools
             Stored stored = new Stored();
             foreach (Object asset in TunableAssets())
             {
-                string path = AssetDatabase.GetAssetPath(asset);
+                string path = KeyOf(asset);
                 string json = EditorJsonUtility.ToJson(asset);
                 snapshot[path] = json;
                 stored.paths.Add(path);
@@ -109,7 +138,7 @@ namespace AudioStudio.EditorTools
             List<Object> changed = new List<Object>();
             foreach (KeyValuePair<string, string> entry in snapshot)
             {
-                Object asset = AssetDatabase.LoadAssetAtPath<Object>(entry.Key);
+                Object asset = Resolve(entry.Key);
                 if (asset != null && EditorJsonUtility.ToJson(asset) != entry.Value)
                 {
                     changed.Add(asset);
@@ -124,7 +153,7 @@ namespace AudioStudio.EditorTools
             LoadSnapshot();
             foreach (Object asset in changed)
             {
-                if (snapshot.TryGetValue(AssetDatabase.GetAssetPath(asset), out string json))
+                if (snapshot.TryGetValue(KeyOf(asset), out string json))
                 {
                     EditorJsonUtility.FromJsonOverwrite(json, asset);
                     EditorUtility.SetDirty(asset);

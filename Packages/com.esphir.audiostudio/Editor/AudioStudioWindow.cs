@@ -1,4 +1,4 @@
-// One window for the audio engineer to tune every sound, the mix, low health, room reverb, ambience and to watch what plays
+// One window for the audio engineer to tune every sound, the mix, music, low health, room reverb, ambience and to watch what plays
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
@@ -13,13 +13,14 @@ namespace AudioStudio.EditorTools
         {
             Sounds,
             Mixer,
+            Music,
             LowHealth,
             RoomReverb,
             Ambience,
             Activity
         }
 
-        private static readonly string[] TabNames = { "Sounds", "Mixer", "Low Health", "Room Reverb", "Ambience", "Activity" };
+        private static readonly string[] TabNames = { "Sounds", "Mixer", "Music", "Low Health", "Room Reverb", "Ambience", "Activity" };
         private const int LogLimit = 300;
         private const float TreeWidth = 300f;
 
@@ -117,6 +118,9 @@ namespace AudioStudio.EditorTools
                 case Tab.Mixer:
                     Page(DrawMixer);
                     break;
+                case Tab.Music:
+                    Page(DrawMusic);
+                    break;
                 case Tab.LowHealth:
                     Page(DrawLowHealth);
                     break;
@@ -145,7 +149,7 @@ namespace AudioStudio.EditorTools
         {
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                tab = (Tab)GUILayout.Toolbar((int)tab, TabNames, EditorStyles.toolbarButton, GUILayout.Width(560f));
+                tab = (Tab)GUILayout.Toolbar((int)tab, TabNames, EditorStyles.toolbarButton, GUILayout.Width(650f));
                 GUILayout.FlexibleSpace();
                 GUILayout.Label(new GUIContent("After playing", "What happens to audio changes made while the game was running."), EditorStyles.miniLabel);
                 AudioLiveTuning.Choice = (AudioLiveTuning.AfterPlay)EditorGUILayout.EnumPopup(AudioLiveTuning.Choice, EditorStyles.toolbarPopup, GUILayout.Width(100f));
@@ -514,6 +518,96 @@ namespace AudioStudio.EditorTools
             }
         }
 
+        // Music tab
+
+        private static readonly (string field, string label)[] MusicSettings =
+        {
+            ("fadeTime", "Crossfade Time"),
+            ("fightRange", "Fight Range"),
+            ("leaveFightDelay", "Leave Fight Delay"),
+            ("checkInterval", "Enemy Check Interval"),
+            ("resumeExplore", "Resume Explore"),
+            ("syncExploreAndFight", "Sync Explore And Fight"),
+            ("followMuffle", "Music Follows Muffle")
+        };
+
+        // The music manager lives on the AudioSystem prefab so these edit the prefab and the running copy while playing
+        private void DrawMusic()
+        {
+            Heading("Music", "How the level music moves between explore and fight tracks. The tracks themselves are picked on the Sounds tab.");
+            GameObject system = AssetDatabase.LoadAssetAtPath<GameObject>(AudioStudioPaths.SystemPrefabPath);
+            MusicManager music = system != null ? system.GetComponent<MusicManager>() : null;
+            if (music == null)
+            {
+                EditorGUILayout.HelpBox("No music manager was found on the AudioSystem prefab. Run Tools > Audio Studio > Set Up Audio Studio first.", MessageType.Info);
+                return;
+            }
+
+            SerializedObject data = new SerializedObject(music);
+            DrawMusicGroup(data, "Switching", "fadeTime", "fightRange", "leaveFightDelay", "checkInterval");
+            EditorGUILayout.Space();
+            DrawMusicGroup(data, "Where the track starts", "resumeExplore", "syncExploreAndFight");
+            if (data.FindProperty("syncExploreAndFight").boolValue && data.FindProperty("resumeExplore").boolValue)
+            {
+                EditorGUILayout.HelpBox("Sync is on, so it decides where tracks start and Resume Explore is ignored.", MessageType.None);
+            }
+
+            EditorGUILayout.Space();
+            DrawMusicGroup(data, "Effects", "followMuffle");
+
+            if (data.ApplyModifiedProperties())
+            {
+                EditorUtility.SetDirty(music);
+                CopyToLiveMusic(data);
+            }
+
+            if (Application.isPlaying && MusicManager.Instance != null)
+            {
+                EditorGUILayout.Space();
+                MusicManager live = MusicManager.Instance;
+                string now = live.IntroPlaying ? "Level intro" : live.InFight ? "Fight" : "Explore";
+                EditorGUILayout.LabelField("Playing now", now);
+                Repaint();
+            }
+        }
+
+        private static void DrawMusicGroup(SerializedObject data, string title, params string[] fields)
+        {
+            EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
+            foreach (string field in fields)
+            {
+                SerializedProperty property = data.FindProperty(field);
+                if (property == null)
+                {
+                    continue;
+                }
+
+                string label = MusicSettings.First(setting => setting.field == field).label;
+                EditorGUILayout.PropertyField(property, new GUIContent(label, property.tooltip));
+            }
+        }
+
+        // The running game uses its own copy of the prefab so changes are passed on to be heard straight away
+        private static void CopyToLiveMusic(SerializedObject source)
+        {
+            if (!Application.isPlaying || MusicManager.Instance == null)
+            {
+                return;
+            }
+
+            SerializedObject live = new SerializedObject(MusicManager.Instance);
+            foreach ((string field, string _) in MusicSettings)
+            {
+                SerializedProperty property = source.FindProperty(field);
+                if (property != null)
+                {
+                    live.CopyFromSerializedProperty(property);
+                }
+            }
+
+            live.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         // Low health tab
 
         private void DrawLowHealth()
@@ -621,6 +715,7 @@ namespace AudioStudio.EditorTools
             if (data.ApplyModifiedProperties())
             {
                 EditorUtility.SetDirty(system);
+                CopyToLiveMusic(data);
             }
         }
 

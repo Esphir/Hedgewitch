@@ -159,6 +159,37 @@ namespace AudioStudio.EditorTools.Tests
         }
 
         [Test]
+        public void MusicChangesMadeWhilePlayingCanBeUndone()
+        {
+            GameObject system = AssetDatabase.LoadAssetAtPath<GameObject>(AudioStudioPaths.SystemPrefabPath);
+            MusicManager music = system != null ? system.GetComponent<MusicManager>() : null;
+            Assert.IsNotNull(music, "the AudioSystem prefab should have a music manager");
+
+            SerializedObject data = new SerializedObject(music);
+            SerializedProperty fade = data.FindProperty("fadeTime");
+            float before = fade.floatValue;
+            try
+            {
+                AudioLiveTuning.TakeSnapshot();
+                fade.floatValue = before + 2f;
+                data.ApplyModifiedPropertiesWithoutUndo();
+                var changed = AudioLiveTuning.ChangedSinceSnapshot();
+                CollectionAssert.Contains(changed, music, "music settings should count as tuned audio");
+
+                AudioLiveTuning.UndoChanges(changed);
+                data.Update();
+                Assert.AreEqual(before, data.FindProperty("fadeTime").floatValue, 0.001f);
+            }
+            finally
+            {
+                data.Update();
+                data.FindProperty("fadeTime").floatValue = before;
+                data.ApplyModifiedPropertiesWithoutUndo();
+                AssetDatabase.SaveAssets();
+            }
+        }
+
+        [Test]
         public void TheAudioStudioOpensAndCloses()
         {
             AudioStudioWindow window = ScriptableObject.CreateInstance<AudioStudioWindow>();

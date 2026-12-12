@@ -9,7 +9,7 @@ A sound system for Unity games and one window to tune all of it while the game p
 - **Low health**: the world muffles and a warning loop such as a heartbeat rises as health falls.
 - **Room reverb**: Reverb Areas give caves and rooms their echo, blending in at the edges.
 - **Nature ambience**: Ambience Emitters on foliage, water or any object play loops and occasional sounds near the player, with voice limits.
-- **Audio Studio window**: sounds, mixer, low health, reverb, ambience and a live activity log in one place. Changes made while playing can be kept or undone.
+- **Audio Studio window**: sounds, mixer, music, low health, reverb, ambience and a live activity log in one place. Changes made while playing can be kept or undone.
 - **Wwise ready**: everything plays through `IAudioBackend`, so a Wwise backend can replace the Unity one without touching game code.
 
 Requires Unity 6000.5 or later.
