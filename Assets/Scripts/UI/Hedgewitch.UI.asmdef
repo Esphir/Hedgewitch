@@ -1,0 +1,19 @@
+{
+    "name": "Hedgewitch.UI",
+    "rootNamespace": "Hedgewitch.UI",
+    "references": [
+        "AudioStudio",
+        "Hedgewitch.Vacuum",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

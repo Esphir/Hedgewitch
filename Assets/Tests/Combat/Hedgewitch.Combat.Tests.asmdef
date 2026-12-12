@@ -10,7 +10,9 @@
         "Unity.InputSystem",
         "Hedgewitch.Audio",
         "AudioStudio",
-        "Hedgewitch.Audio.Hooks"
+        "Hedgewitch.Audio.Hooks",
+        "Hedgewitch.UI",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

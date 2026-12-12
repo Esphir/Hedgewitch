@@ -55,6 +55,7 @@ namespace Hedgewitch.Vacuum.Demo
 
         public bool WitchLadderPressed { get; private set; }
 
+        // Opens and closes the pause menu
         public bool PausePressed { get; private set; }
 
         public float CameraRotate { get; private set; }
@@ -62,6 +63,9 @@ namespace Hedgewitch.Vacuum.Demo
         public float CameraZoom { get; private set; }
 
         public bool UsingPointer { get; private set; } = true;
+
+        // Set while a menu is open so only the pause button gets through
+        public bool Blocked { get; set; }
 
 #if ENABLE_INPUT_SYSTEM
         [SerializeField]
@@ -137,7 +141,7 @@ namespace Hedgewitch.Vacuum.Demo
         [SerializeField]
         private InputAction witchLadderAction = new InputAction("WitchLadder", InputActionType.Button);
 
-        [Tooltip("Pause. Nothing uses it yet. Pad Menu.")]
+        [Tooltip("Opens and closes the pause menu. Pad Menu and Escape.")]
         [SerializeField]
         private InputAction pauseAction = new InputAction("Pause", InputActionType.Button);
 
@@ -180,7 +184,15 @@ namespace Hedgewitch.Vacuum.Demo
                 allActions[i].Disable();
             }
 
+            ClearValues();
+        }
+
+        private void ClearValues()
+        {
             Move = Vector2.zero;
+            AimStick = Vector2.zero;
+            CameraRotate = 0f;
+            CameraZoom = 0f;
             PrimaryHeld = false;
             PrimaryPressed = false;
             SecondaryHeld = false;
@@ -201,6 +213,13 @@ namespace Hedgewitch.Vacuum.Demo
 
         private void Update()
         {
+            if (Blocked)
+            {
+                ClearValues();
+                PausePressed = pauseAction.WasPressedThisFrame();
+                return;
+            }
+
             Move = moveAction.ReadValue<Vector2>();
             AimStick = aimAction.ReadValue<Vector2>();
             PrimaryHeld = suckAction.IsPressed();
@@ -394,6 +413,7 @@ namespace Hedgewitch.Vacuum.Demo
             if (pauseAction.bindings.Count == 0)
             {
                 pauseAction.AddBinding("<Gamepad>/start");
+                pauseAction.AddBinding("<Keyboard>/escape");
             }
         }
 #else

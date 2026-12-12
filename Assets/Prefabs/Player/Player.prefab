@@ -9868,6 +9868,7 @@ GameObject:
   - component: {fileID: 3240034422771579776}
   - component: {fileID: 4398826847327977088}
   - component: {fileID: 6785063483499596948}
+  - component: {fileID: 951755245470615703}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -10143,6 +10144,86 @@ MonoBehaviour:
     m_SingletonActionBindings: []
     m_Flags: 0
     m_Priority: 0
+  meleeAction:
+    m_Name: Melee
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: b5b70e2a-d176-4c02-9526-a7dfb34ded79
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
+  stabAction:
+    m_Name: Stab
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: 9a2eb4b8-0f10-4aba-a60d-fe3a61af03e0
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
+  spinAction:
+    m_Name: Spin
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: 9736a189-9cdc-4211-964a-3cf27f9ff87a
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
+  rangedAction:
+    m_Name: Ranged
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: fc7adb5c-bc5c-441e-a93c-fa06c27cdc21
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
+  changeWeaponAction:
+    m_Name: ChangeWeapon
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: 195eb3cf-b1e3-46c5-8b64-411e93b5d867
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
+  pickupAction:
+    m_Name: Pickup
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: fef41d4f-3b6b-4242-ace5-7d213605ca83
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
+  witchLadderAction:
+    m_Name: WitchLadder
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: ff6c203b-8092-4a5f-8ae7-3d809c9e47b4
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
+  pauseAction:
+    m_Name: Pause
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: e27ce6a4-d497-49ec-ab37-93db77fe8169
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
   cameraZoomAction:
     m_Name: CameraZoom
     m_Type: 0
@@ -10216,6 +10297,7 @@ MonoBehaviour:
   - {fileID: 3876874191990688526}
   - {fileID: 172049880394522485}
   startingSlot: 0
+  switchBuffer: 0.3
   inputSource: {fileID: 0}
   aimSource: {fileID: 0}
   motorSource: {fileID: 0}
@@ -10390,6 +10472,29 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &951755245470615703
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6514952137255486513}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f880df9378dce0d478f2dbf502293d27, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hedgewitch.UI::Hedgewitch.UI.PauseMenu
+  input: {fileID: 0}
+  volumes:
+  - bus: Master
+    label: Master
+  - bus: Music
+    label: Music
+  - bus: SFX
+    label: Sound Effects
+  - bus: Ambience
+    label: Ambience
+  pauseAudio: 1
 --- !u!1 &7015670016033886915
 GameObject:
   m_ObjectHideFlags: 0
