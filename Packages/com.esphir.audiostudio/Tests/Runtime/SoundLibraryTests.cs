@@ -57,7 +57,7 @@ namespace AudioStudio.Tests
 
             Assert.AreSame(fight, music.Find("LevelFight"));
             Assert.AreSame(fight, music.Find("levelfight"));
-            CollectionAssert.AreEqual(new[] { "TitleTrack", "LevelExplore", "LevelFight" }, music.SlotNames().ToArray());
+            CollectionAssert.AreEqual(new[] { "TitleTrack", "LevelIntro", "LevelExplore", "LevelFight" }, music.SlotNames().ToArray());
         }
 
         [Test]

@@ -8,6 +8,9 @@ namespace AudioStudio
     {
         [LoopingSlot] [SerializeField] private SoundEvent titleTrack;
 
+        [Tooltip("Plays once when a level starts or restarts, then hands straight over to the explore music. Must not loop. Leave empty for no intro.")]
+        [OptionalSlot] [SerializeField] private SoundEvent levelIntro;
+
         [Tooltip("Plays in a level while no enemy is close.")]
         [LoopingSlot] [SerializeField] private SoundEvent levelExplore;
 
@@ -17,6 +20,7 @@ namespace AudioStudio
         public SoundEvent TitleTrack => titleTrack;
         public SoundEvent LevelExplore => levelExplore;
         public SoundEvent LevelFight => levelFight;
+        public SoundEvent LevelIntro => levelIntro;
 
 #if UNITY_EDITOR
         public void EditorSetTracks(SoundEvent title, SoundEvent explore, SoundEvent fight)
@@ -24,6 +28,11 @@ namespace AudioStudio
             titleTrack = title;
             levelExplore = explore;
             levelFight = fight;
+        }
+
+        public void EditorSetIntro(SoundEvent intro)
+        {
+            levelIntro = intro;
         }
 #endif
     }

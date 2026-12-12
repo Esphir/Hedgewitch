@@ -1,4 +1,4 @@
-// Crossfades title explore and fight music and moves to fight while an enemy is near the player
+// Crossfades title explore and fight music, moves to fight while an enemy is near and plays a one time level intro
 using UnityEngine;
 
 namespace AudioStudio
@@ -13,6 +13,9 @@ namespace AudioStudio
     [DisallowMultipleComponent]
     public class MusicManager : MonoBehaviour
     {
+        // Seconds before the intro ends that the explore music is lined up to start
+        private const double IntroLookahead = 0.15;
+
         [SerializeField] private MusicLibrary library;
 
         [Header("Crossfade")]
@@ -34,8 +37,11 @@ namespace AudioStudio
         [Range(0f, 1f)] [SerializeField] private float followMuffle = 0.6f;
 
         [Header("Sync")]
-        [Tooltip("Start the incoming explore or fight track at the same point as the outgoing one. Use when both share tempo and length.")]
+        [Tooltip("Start the incoming explore or fight track at the same point as the outgoing one. Use when both share tempo and length. Overrides Resume Explore.")]
         [SerializeField] private bool syncExploreAndFight;
+
+        [Tooltip("When a fight ends the explore music carries on from where it stopped instead of starting again.")]
+        [SerializeField] private bool resumeExplore = true;
 
         private static MusicManager instance;
         private static bool warnedMissing;
@@ -52,15 +58,52 @@ namespace AudioStudio
         private float lastThreatTime = float.NegativeInfinity;
         private float nextCheckTime;
 
+        // Where the explore music stopped so it can pick up there
+        private AudioClip resumeClip;
+        private int resumeSamples;
+
+        // The level intro plays on its own source and hands over to explore without a gap
+        private AudioSource introSource;
+        private AudioLowPassFilter introFilter;
+        private SoundEvent introTrack;
+        private bool introPlaying;
+        private bool exploreScheduled;
+        private int scheduledIndex = -1;
+        private double scheduledStart;
+
         public static MusicManager Instance => instance;
 
         public MusicState State => state;
 
         public bool InFight => inFight;
 
-        public SoundEvent CurrentTrack => sources[active] != null && sources[active].isPlaying ? playing[active] : null;
+        public bool IntroPlaying => introPlaying;
 
-        public int CurrentTimeSamples => sources[active] != null ? sources[active].timeSamples : 0;
+        public SoundEvent CurrentTrack
+        {
+            get
+            {
+                if (introPlaying)
+                {
+                    return introTrack;
+                }
+
+                return sources[active] != null && sources[active].isPlaying ? playing[active] : null;
+            }
+        }
+
+        public int CurrentTimeSamples
+        {
+            get
+            {
+                if (introPlaying)
+                {
+                    return introSource.timeSamples;
+                }
+
+                return sources[active] != null ? sources[active].timeSamples : 0;
+            }
+        }
 
         public static void SetState(MusicState next)
         {
@@ -80,6 +123,7 @@ namespace AudioStudio
         public void Play(MusicState next)
         {
             state = next;
+            CancelIntro();
 
             switch (next)
             {
@@ -89,9 +133,16 @@ namespace AudioStudio
                     break;
 
                 case MusicState.Level:
+                    // A level start or restart begins the explore music fresh
+                    ForgetResume();
+                    nextCheckTime = Time.unscaledTime + checkInterval;
+                    if (StartIntro())
+                    {
+                        break;
+                    }
+
                     inFight = ThreatInRange();
                     lastThreatTime = inFight ? Time.unscaledTime : float.NegativeInfinity;
-                    nextCheckTime = Time.unscaledTime + checkInterval;
                     CrossfadeTo(LevelTrack(), false);
                     break;
 
@@ -103,7 +154,7 @@ namespace AudioStudio
         }
 
 #if UNITY_EDITOR
-        public void EditorConfigure(MusicLibrary tracks, float fade, float range, float leaveDelay, float interval, bool sync)
+        public void EditorConfigure(MusicLibrary tracks, float fade, float range, float leaveDelay, float interval, bool sync, bool resume = true)
         {
             library = tracks;
             fadeTime = fade;
@@ -111,6 +162,7 @@ namespace AudioStudio
             leaveFightDelay = leaveDelay;
             checkInterval = interval;
             syncExploreAndFight = sync;
+            resumeExplore = resume;
         }
 #endif
 
@@ -130,22 +182,29 @@ namespace AudioStudio
 
             for (int i = 0; i < sources.Length; i++)
             {
-                GameObject host = new GameObject(i == 0 ? "Music A" : "Music B");
-                host.transform.SetParent(transform, false);
-
-                AudioSource source = host.AddComponent<AudioSource>();
-                source.playOnAwake = false;
-                source.loop = true;
-                source.spatialBlend = 0f;
-                source.priority = 0;
-                source.volume = 0f;
-
-                // Music never picks up cave reverb but can follow muffle
-                source.reverbZoneMix = 0f;
-                sources[i] = source;
-                filters[i] = host.AddComponent<AudioLowPassFilter>();
-                filters[i].enabled = false;
+                sources[i] = CreateSource(i == 0 ? "Music A" : "Music B", true, out filters[i]);
             }
+
+            introSource = CreateSource("Music Intro", false, out introFilter);
+        }
+
+        private AudioSource CreateSource(string sourceName, bool loop, out AudioLowPassFilter filter)
+        {
+            GameObject host = new GameObject(sourceName);
+            host.transform.SetParent(transform, false);
+
+            AudioSource source = host.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = loop;
+            source.spatialBlend = 0f;
+            source.priority = 0;
+            source.volume = 0f;
+
+            // Music never picks up cave reverb but can follow muffle
+            source.reverbZoneMix = 0f;
+            filter = host.AddComponent<AudioLowPassFilter>();
+            filter.enabled = false;
+            return source;
         }
 
         private void OnDestroy()
@@ -160,7 +219,11 @@ namespace AudioStudio
         {
             float now = Time.unscaledTime;
 
-            if (state == MusicState.Level && now >= nextCheckTime)
+            if (introPlaying)
+            {
+                TickIntro();
+            }
+            else if (state == MusicState.Level && now >= nextCheckTime)
             {
                 nextCheckTime = now + checkInterval;
                 UpdateFight(now);
@@ -175,8 +238,7 @@ namespace AudioStudio
 
                 if (gains[i] <= 0f && targets[i] <= 0f && source.isPlaying)
                 {
-                    source.Stop();
-                    playing[i] = null;
+                    StopSource(i);
                 }
             }
 
@@ -190,16 +252,23 @@ namespace AudioStudio
             float cutoff = AudioMix.CutoffFor(amount, AudioMixSettings.CurrentMuffledCutoff);
             for (int i = 0; i < filters.Length; i++)
             {
-                if (filters[i] == null)
-                {
-                    continue;
-                }
+                SetMuffle(filters[i], on, cutoff);
+            }
 
-                filters[i].enabled = on;
-                if (on)
-                {
-                    filters[i].cutoffFrequency = cutoff;
-                }
+            SetMuffle(introFilter, on, cutoff);
+        }
+
+        private static void SetMuffle(AudioLowPassFilter filter, bool on, float cutoff)
+        {
+            if (filter == null)
+            {
+                return;
+            }
+
+            filter.enabled = on;
+            if (on)
+            {
+                filter.cutoffFrequency = cutoff;
             }
         }
 
@@ -237,6 +306,122 @@ namespace AudioStudio
             return inFight ? library.LevelFight : library.LevelExplore;
         }
 
+        // Plays the level intro once and returns false when there is none so explore starts straight away
+        private bool StartIntro()
+        {
+            SoundEvent intro = library != null ? library.LevelIntro : null;
+            SoundEvent explore = library != null ? library.LevelExplore : null;
+            if (intro == null || !intro.HasClips || explore == null || !explore.HasClips)
+            {
+                return false;
+            }
+
+            FadeOutAll();
+            introSource.Stop();
+            introSource.clip = intro.PickClip();
+            introSource.outputAudioMixerGroup = intro.Output;
+            introSource.pitch = Mathf.Pow(2f, intro.PitchOffset / 12f);
+            introSource.volume = intro.Volume;
+            introSource.Play();
+
+            introTrack = intro;
+            introPlaying = true;
+            exploreScheduled = false;
+            scheduledIndex = -1;
+
+            // Fight music waits for the intro to finish then takes over as normal
+            inFight = false;
+            lastThreatTime = float.NegativeInfinity;
+            return true;
+        }
+
+        private void TickIntro()
+        {
+            // Game paused so the intro is not moving
+            if (AudioListener.pause)
+            {
+                return;
+            }
+
+            if (!exploreScheduled)
+            {
+                double remaining = IntroRemaining();
+                if (remaining <= IntroLookahead)
+                {
+                    ScheduleExplore(remaining);
+                }
+
+                return;
+            }
+
+            if (AudioSettings.dspTime >= scheduledStart)
+            {
+                introPlaying = false;
+                introTrack = null;
+                active = scheduledIndex;
+                nextCheckTime = Time.unscaledTime;
+            }
+        }
+
+        private double IntroRemaining()
+        {
+            AudioClip clip = introSource.clip;
+            if (clip == null || !introSource.isPlaying || clip.frequency <= 0)
+            {
+                return 0.0;
+            }
+
+            double seconds = (double)(clip.samples - introSource.timeSamples) / clip.frequency;
+            return seconds / Mathf.Max(0.01f, Mathf.Abs(introSource.pitch));
+        }
+
+        // Starts explore on the sample the intro ends so the drums lead straight into it
+        private void ScheduleExplore(double delay)
+        {
+            SoundEvent explore = library.LevelExplore;
+            int index = gains[0] <= gains[1] ? 0 : 1;
+            AudioSource source = sources[index];
+
+            source.Stop();
+            source.clip = explore.PickClip();
+            source.outputAudioMixerGroup = explore.Output;
+            source.pitch = Mathf.Pow(2f, explore.PitchOffset / 12f);
+            source.volume = explore.Volume;
+            scheduledStart = AudioSettings.dspTime + System.Math.Max(0.0, delay);
+            source.PlayScheduled(scheduledStart);
+
+            playing[index] = explore;
+            trackVolumes[index] = explore.Volume;
+            gains[index] = 1f;
+            targets[index] = 1f;
+            targets[1 - index] = 0f;
+            scheduledIndex = index;
+            exploreScheduled = true;
+        }
+
+        private void CancelIntro()
+        {
+            if (!introPlaying)
+            {
+                return;
+            }
+
+            introPlaying = false;
+            introTrack = null;
+            introSource.Stop();
+
+            if (exploreScheduled && scheduledIndex >= 0)
+            {
+                sources[scheduledIndex].Stop();
+                playing[scheduledIndex] = null;
+                gains[scheduledIndex] = 0f;
+                targets[scheduledIndex] = 0f;
+            }
+
+            exploreScheduled = false;
+            scheduledIndex = -1;
+        }
+
         private void CrossfadeTo(SoundEvent track, bool sync)
         {
             if (track == null || !track.HasClips)
@@ -267,16 +452,25 @@ namespace AudioStudio
 
             AudioSource incoming = sources[other];
             AudioSource outgoing = sources[current];
-            AudioClip clip = track.PickClip();
 
-            incoming.Stop();
+            // Explore picks up where the fight interrupted it
+            bool resume = !sync && resumeExplore && resumeClip != null && library != null && track == library.LevelExplore;
+            AudioClip clip = resume ? resumeClip : track.PickClip();
+            int resumeAt = resume ? resumeSamples : -1;
+            ForgetResume();
+
+            StopSource(other);
             incoming.clip = clip;
             incoming.outputAudioMixerGroup = track.Output;
             incoming.pitch = Mathf.Pow(2f, track.PitchOffset / 12f);
             incoming.volume = 0f;
             incoming.Play();
 
-            if (sync && outgoing.isPlaying && outgoing.clip != null && clip.samples > 0)
+            if (resumeAt >= 0 && resumeAt < clip.samples)
+            {
+                incoming.timeSamples = resumeAt;
+            }
+            else if (sync && outgoing.isPlaying && outgoing.clip != null && clip.samples > 0)
             {
                 long scaled = (long)outgoing.timeSamples * clip.frequency / Mathf.Max(1, outgoing.clip.frequency);
                 incoming.timeSamples = (int)(scaled % clip.samples);
@@ -288,6 +482,26 @@ namespace AudioStudio
             targets[other] = 1f;
             targets[current] = 0f;
             active = other;
+        }
+
+        // Stops a source and remembers the explore position if that is what it was playing
+        private void StopSource(int index)
+        {
+            AudioSource source = sources[index];
+            if (resumeExplore && library != null && playing[index] == library.LevelExplore && source.isPlaying && source.clip != null)
+            {
+                resumeClip = source.clip;
+                resumeSamples = source.timeSamples;
+            }
+
+            source.Stop();
+            playing[index] = null;
+        }
+
+        private void ForgetResume()
+        {
+            resumeClip = null;
+            resumeSamples = 0;
         }
 
         private void FadeOutAll()

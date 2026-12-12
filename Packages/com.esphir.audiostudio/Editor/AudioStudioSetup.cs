@@ -61,6 +61,7 @@ namespace AudioStudio.EditorTools
         private static readonly (string field, SoundEventSpec spec)[] MusicSlots =
         {
             ("titleTrack", new SoundEventSpec("Music_Title", "Music", 0f, 1, 0f, true)),
+            ("levelIntro", new SoundEventSpec("Music_LevelIntro", "Music", 0f, 1, 0f, false)),
             ("levelExplore", new SoundEventSpec("Music_LevelExplore", "Music", 0f, 1, 0f, true)),
             ("levelFight", new SoundEventSpec("Music_LevelFight", "Music", 0f, 1, 0f, true))
         };
