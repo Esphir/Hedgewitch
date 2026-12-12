@@ -138,17 +138,60 @@ MonoBehaviour:
   displayName: Musket
   visuals:
   - {fileID: 5082620248179129981}
+  mode: 0
   damage: 18
   knockback: 3
   stagger: 0.35
   projectileSpeed: 70
   maxRange: 35
   projectileRadius: 0.12
+  floorTolerance: 0.25
+  maxShotPitch: 45
+  enemyHitReach: 0.9
+  enemyHitRadius: 0.4
   extraShotSpread: 5
   propImpact: 9
   hitLayers:
     serializedVersion: 2
     m_Bits: 4294967295
+  lob:
+    damage: 14
+    blastRadius: 3
+    edgeDamage: 0.4
+    knockback: 5
+    launch: 3
+    stagger: 0.6
+    maxRange: 14
+    minRange: 2.5
+    arcHeight: 4
+    flightSpeed: 16
+    reloadTime: 2.2
+    propImpact: 10
+  spray:
+    pellets: 7
+    coneAngle: 40
+    wobble: 3
+    damage: 3
+    range: 9
+    pelletSpeed: 55
+    pelletRadius: 0.08
+    knockback: 1.5
+    stagger: 0.25
+    reloadTime: 1.3
+  charge:
+    chargeTime: 0.8
+    minRange: 4
+    maxRange: 18
+    minDamage: 6
+    maxDamage: 20
+    width: 0.9
+    knockback: 3
+    stagger: 0.35
+    moveScaleWhileCharging: 0.5
+    reloadTime: 1.6
+    indicatorColor: {r: 1, g: 0.97, b: 0.9, a: 0.55}
+    streakColor: {r: 1, g: 0.95, b: 0.8, a: 0.9}
+    lineMaterial: {fileID: 0}
   ignitionDelay: 0.08
   reloadTime: 1.6
   reloadWhileHolstered: 1
