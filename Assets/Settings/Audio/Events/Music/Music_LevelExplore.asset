@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
   eventName: 
   clips:
-  - {fileID: 8300000, guid: cae39f5e32ed8b244b81011d4cde6dbf, type: 3}
+  - {fileID: 8300000, guid: 87441649555407d46bedc0d0e4735c4f, type: 3}
   output: {fileID: -2211280461910039449, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 0.3
   volumeVariation: 0
