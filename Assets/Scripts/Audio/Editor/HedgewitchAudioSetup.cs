@@ -71,7 +71,8 @@ namespace Hedgewitch.Audio.EditorTools
                 ("windUp", new SoundEventSpec("Enemy_Clerk_WindUp", "Enemies", 1f, 3, 0.2f).Varied(1f, 0f)),
                 ("attack", new SoundEventSpec("Enemy_Clerk_Attack", "Enemies", 1f, 4, 0.1f).Varied(1f, 0f)),
                 ("hurt", new SoundEventSpec("Enemy_Clerk_Hurt", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f)),
-                ("death", new SoundEventSpec("Enemy_Clerk_Death", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f))
+                ("death", new SoundEventSpec("Enemy_Clerk_Death", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f)),
+                ("impact", new SoundEventSpec("Enemy_Clerk_AcidSplat", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f))
             })
         };
 

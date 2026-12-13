@@ -20,6 +20,7 @@ namespace Hedgewitch.Audio.Hooks
         private Health health;
         private BasicEnemyAgent agent;
         private GroundEnemyAgent ground;
+        private ClerkAgent clerk;
         private bool dead;
 
         public EnemySfxProfile Profile => profile;
@@ -29,6 +30,21 @@ namespace Hedgewitch.Audio.Hooks
             health = GetComponent<Health>();
             agent = GetComponent<BasicEnemyAgent>();
             ground = GetComponent<GroundEnemyAgent>();
+
+            // Kept through death because a glob can still land after the Clerk is gone
+            clerk = GetComponent<ClerkAgent>();
+            if (clerk != null)
+            {
+                clerk.GlobBurst += HandleGlobBurst;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (clerk != null)
+            {
+                clerk.GlobBurst -= HandleGlobBurst;
+            }
         }
 
         private void OnEnable()
@@ -120,6 +136,12 @@ namespace Hedgewitch.Audio.Hooks
             {
                 PlayAttack();
             }
+        }
+
+        // Heard where the glob lands rather than where the Clerk stands
+        private void HandleGlobBurst(ClerkAgent spitter, Vector3 point, AcidPuddle puddle)
+        {
+            AudioManager.Play(profile != null ? profile.Impact : null, point);
         }
 
         private void HandleDamaged(DamageInfo info, DamageResult result)

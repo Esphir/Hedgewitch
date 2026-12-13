@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Unity.AI.Navigation;
 using UnityEngine;
+using AudioStudio;
 using UnityEngine.TestTools;
 using Hedgewitch.Combat.Testing;
 
@@ -292,6 +293,41 @@ namespace Hedgewitch.Combat.Tests
             Assert.AreEqual(hurt, player.Current, "no burning once the puddle is gone");
         }
 
+        [UnityTest]
+        public IEnumerator TheAcidSplatIsHeardWhereTheGlobLands()
+        {
+            BuildArena();
+            SpawnPlayer(new Vector3(0f, 1f, 8f));
+            ClerkAgent clerk = Spawn<ClerkAgent>(ClerkPrefabPath, new Vector3(0f, 0.95f, 0f));
+            SoundEvent splat = clerk.GetComponent<Hedgewitch.Audio.Hooks.EnemyAudio>().Profile.Impact;
+            Assert.IsNotNull(splat, "the Clerk should have an acid splat sound");
+
+            Vector3? landed = null;
+            Vector3? heard = null;
+            clerk.GlobBurst += (_, point, __) => landed ??= point;
+            System.Action<AudioActivity.Entry> listen = entry =>
+            {
+                if (entry.Sound == splat && heard == null)
+                {
+                    heard = entry.Position;
+                }
+            };
+
+            AudioActivity.Reported += listen;
+            try
+            {
+                yield return WaitUntil(() => landed != null, 6f);
+            }
+            finally
+            {
+                AudioActivity.Reported -= listen;
+            }
+
+            Assert.IsNotNull(landed, "the Clerk never landed a glob");
+            Assert.IsNotNull(heard, "the splat should play when the glob lands");
+            Assert.Less(Vector3.Distance(landed.Value, heard.Value), 0.01f, "the splat should come from where the glob landed");
+        }
+
 #if UNITY_EDITOR
         [Test]
         public void TheNewEnemiesAreBuiltWithTheirSounds()
@@ -310,6 +346,7 @@ namespace Hedgewitch.Combat.Tests
             Assert.IsNotNull(wolfSounds);
             Assert.IsNotNull(clerkSounds);
             Assert.IsNotNull(clerkSounds.WindUp, "the Clerk should have a charge sound before it spits");
+            Assert.IsNotNull(clerkSounds.Impact, "the Clerk should have a splat for when its acid lands");
             Assert.IsNotNull(wolfSounds.WindUp, "the Wolfman should warn before it bites");
         }
 #endif

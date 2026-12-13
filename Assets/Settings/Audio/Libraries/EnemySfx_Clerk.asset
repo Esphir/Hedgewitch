@@ -18,3 +18,4 @@ MonoBehaviour:
   attack: {fileID: 11400000, guid: 0dbfcdb2603eed54682b65cb3f255fb6, type: 2}
   hurt: {fileID: 11400000, guid: f371573795c492546a63c525eeefe317, type: 2}
   death: {fileID: 11400000, guid: 00b13885adfd76d49a78870e6cf249dd, type: 2}
+  impact: {fileID: 11400000, guid: 938da061937533046b1bfa1801b97b37, type: 2}
