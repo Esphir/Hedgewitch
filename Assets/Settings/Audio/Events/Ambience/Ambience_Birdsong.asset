@@ -23,7 +23,7 @@ MonoBehaviour:
   spatialBlend: 1
   minDistance: 4
   maxDistance: 30
-  loop: 0
+  loop: 1
   maxInstances: 3
   minRetriggerInterval: 0.5
   canBeMuffled: 1

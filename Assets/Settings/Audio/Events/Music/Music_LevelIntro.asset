@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72b778e83c6e1ad45aba8e955294b715, type: 3}
   m_Name: Music_LevelIntro
   m_EditorClassIdentifier: AudioStudio::AudioStudio.SoundEvent
-  eventName: 
+  eventName: MoorExploreStart
   clips:
-  - {fileID: 8300000, guid: 714c6dbc1a6f61a42b89e54d8f7d9877, type: 3}
+  - {fileID: 8300000, guid: c1f095b57c34e8d44b63d991260bf5b5, type: 3}
   output: {fileID: -2211280461910039449, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
-  volume: 0.3
+  volume: 0.9
   volumeVariation: 0
   pitchOffset: 0
   pitchVariation: 0
