@@ -356,5 +356,39 @@ namespace Hedgewitch.Moors.Tests
                 Assert.IsTrue(Physics.Raycast(corner, (outward + Vector3.Cross(Vector3.up, outward)).normalized, 14f, ~0, QueryTriggerInteraction.Ignore), $"gap at the corner near {corner}");
             }
         }
+
+        [Test]
+        public void Later_moors_leave_out_the_cottage()
+        {
+            try
+            {
+                MoorGenerator.LaterMoor = false;
+                MoorGenerator first = MakeGenerator(7);
+                Assert.IsNotNull(FindPiece(first.StartChunk.transform, "Cottage"), "the first moor keeps the cottage");
+
+                MoorGenerator.LaterMoor = true;
+                MoorGenerator later = MakeGenerator(7);
+                Transform cottage = FindPiece(later.StartChunk.transform, "Cottage");
+                Assert.IsTrue(cottage == null || !cottage.gameObject.activeInHierarchy, "later moors leave the cottage out");
+                Assert.IsNotNull(later.StartChunk.PlayerSpawn, "the witch still has somewhere to arrive");
+            }
+            finally
+            {
+                MoorGenerator.LaterMoor = false;
+            }
+        }
+
+        private static Transform FindPiece(Transform root, string pieceName)
+        {
+            foreach (Transform piece in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (piece.name == pieceName)
+                {
+                    return piece;
+                }
+            }
+
+            return null;
+        }
     }
 }

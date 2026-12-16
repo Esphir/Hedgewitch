@@ -787,6 +787,102 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2084409909}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1813007042
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1813007044}
+  - component: {fileID: 1813007043}
+  m_Layer: 0
+  m_Name: Wave Director
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1813007043
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813007042}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a44c0a4c9de5362428d580a4b1ccb4bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hedgewitch.Run::Hedgewitch.Run.WaveDirector
+  generator: {fileID: 1915351297}
+  gateCentre: {fileID: 0}
+  playerTag: Player
+  startDistance: 14
+  enemies:
+  - name: Basic
+    prefab: {fileID: 5153854333560587276, guid: 425cf96b94be65e42be789132acb89f6, type: 3}
+    cost: 1
+    fromMoor: 1
+    groupSize: 1
+    weight: 3
+  - name: Clerk
+    prefab: {fileID: 8457702051334439452, guid: 6e2f9a1ee07eba24b8f74127dcc17e9c, type: 3}
+    cost: 2
+    fromMoor: 1
+    groupSize: 1
+    weight: 1.5
+  - name: Wolf Pack
+    prefab: {fileID: 1161125866624364399, guid: 2bbff2cf8e9008641811f47a84305c1c, type: 3}
+    cost: 3
+    fromMoor: 1
+    groupSize: 3
+    weight: 1
+  - name: Bruiser
+    prefab: {fileID: 8472691916994680960, guid: 8a8add3995e5cc548a8ac9b6604ac0fd, type: 3}
+    cost: 4
+    fromMoor: 2
+    groupSize: 1
+    weight: 1
+  firstMoorWaves: 2
+  moorsPerExtraWave: 2
+  maxWaves: 4
+  baseBudget: 4
+  budgetPerMoor: 2
+  budgetPerWave: 1
+  nextWaveWhenLeft: 0.25
+  waveGap: 1.5
+  spawnMinDistance: 9
+  spawnMaxDistance: 15
+  groupSpread: 2.5
+  spawnWarning: 0.8
+  rewards:
+  - name: Boon
+    color: {r: 1, g: 0.8, b: 0.25, a: 1}
+  - name: Health
+    color: {r: 0.9, g: 0.25, b: 0.3, a: 1}
+  - name: Gold
+    color: {r: 0.95, g: 0.95, b: 0.55, a: 1}
+  minGates: 2
+  maxGates: 3
+  gateRadius: 11
+  showStatus: 1
+--- !u!4 &1813007044
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813007042}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1849955684
 GameObject:
   m_ObjectHideFlags: 0
@@ -871,6 +967,8 @@ MonoBehaviour:
   - {fileID: 285052683}
   - {fileID: 556725074}
   - {fileID: 1287135840}
+  firstMoorOnly:
+  - Cottage
 --- !u!4 &1915351298
 Transform:
   m_ObjectHideFlags: 0
@@ -1115,3 +1213,4 @@ SceneRoots:
   - {fileID: 281993205}
   - {fileID: 2053301036}
   - {fileID: 2027513446}
+  - {fileID: 1813007044}

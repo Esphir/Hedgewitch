@@ -1,0 +1,17 @@
+{
+    "name": "Hedgewitch.Run",
+    "rootNamespace": "Hedgewitch.Run",
+    "references": [
+        "Hedgewitch.Combat",
+        "Hedgewitch.Moors"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

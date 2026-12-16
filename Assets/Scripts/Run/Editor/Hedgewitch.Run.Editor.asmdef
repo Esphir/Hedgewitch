@@ -1,0 +1,19 @@
+{
+    "name": "Hedgewitch.Run.Editor",
+    "rootNamespace": "Hedgewitch.Run.EditorTools",
+    "references": [
+        "Hedgewitch.Run",
+        "Hedgewitch.Moors"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

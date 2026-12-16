@@ -57,8 +57,21 @@ namespace Hedgewitch.Moors
         [Tooltip("Each moved to a different random chunk away from the start, such as enemy spawn points.")]
         [SerializeField] private Transform[] scatterPoints = new Transform[0];
 
+        [Tooltip("Pieces of the start chunk only built on the first moor of a run, such as the cottage.")]
+        [SerializeField] private string[] firstMoorOnly = { "Cottage" };
+
         // Set before loading a scene to replay one layout
         public static int? PendingSeed;
+
+        // Set once the witch has left her first moor so later moors leave out the first moor pieces
+        public static bool LaterMoor;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRunFlags()
+        {
+            PendingSeed = null;
+            LaterMoor = false;
+        }
 
         private readonly List<ChunkDatabase.Entry> candidates = new List<ChunkDatabase.Entry>();
         private readonly Dictionary<MoorChunk, int> placedCounts = new Dictionary<MoorChunk, int>();
@@ -175,6 +188,7 @@ namespace Hedgewitch.Moors
             EndCell = PickEndCell(StartCell);
             Place(ChunkRole.Start, StartCell);
             Place(ChunkRole.End, EndCell);
+            LeaveOutFirstMoorPieces();
 
             for (int y = 0; y < depth; y++)
             {
@@ -199,6 +213,32 @@ namespace Hedgewitch.Moors
             KeepPreviewOutOfScene();
             Debug.Log($"[Moor] Seed {layoutSeed}: {width}x{depth} chunks, start {StartCell}, exit {EndCell} ({GridDistance(StartCell, EndCell)} steps apart).", this);
             Generated?.Invoke(this);
+        }
+
+        // Hidden before the navmesh bakes so nothing walks round a house that is not there
+        private void LeaveOutFirstMoorPieces()
+        {
+            MoorChunk start = StartChunk;
+            if (!LaterMoor || start == null || firstMoorOnly == null)
+            {
+                return;
+            }
+
+            foreach (Transform piece in start.GetComponentsInChildren<Transform>(true))
+            {
+                if (piece != null && Array.IndexOf(firstMoorOnly, piece.name) >= 0)
+                {
+                    piece.gameObject.SetActive(false);
+                    if (Application.isPlaying)
+                    {
+                        Destroy(piece.gameObject);
+                    }
+                    else
+                    {
+                        DestroyImmediate(piece.gameObject);
+                    }
+                }
+            }
         }
 
         public void Clear()
