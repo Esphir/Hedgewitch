@@ -16,7 +16,7 @@ MonoBehaviour:
   clips:
   - {fileID: 8300000, guid: a95c8e64039780d47a12e7b9bdc7b464, type: 3}
   output: {fileID: 1393994945047727352, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
-  volume: 0.5
+  volume: 0.4
   volumeVariation: 0
   pitchOffset: 0
   pitchVariation: 1.73
