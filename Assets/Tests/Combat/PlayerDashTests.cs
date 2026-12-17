@@ -136,6 +136,60 @@ namespace Hedgewitch.Combat.Tests
             Assert.AreEqual(Quaternion.identity, look.Body.localRotation, "the body should be back upright");
         }
 
+        // A plain body that can be hurt standing in the witch's way
+        private Collider SpawnEnemy(float ahead)
+        {
+            GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            spawned.Add(enemy);
+            enemy.name = "Test Enemy";
+            enemy.transform.position = player.transform.position + Vector3.forward * ahead;
+            Rigidbody body = enemy.AddComponent<Rigidbody>();
+            body.mass = 70f;
+            body.freezeRotation = true;
+            enemy.AddComponent<Health>();
+            return enemy.GetComponent<Collider>();
+        }
+
+        private static float FlatMoved(Vector3 from, Vector3 to)
+        {
+            Vector3 moved = to - from;
+            moved.y = 0f;
+            return moved.magnitude;
+        }
+
+        [UnityTest]
+        public IEnumerator DashSlipsThroughEnemiesWithoutShovingThem()
+        {
+            Assert.IsTrue(inventory.Equip(inventory.GetWeapon<MusketWeapon>().Slot));
+            Collider enemy = SpawnEnemy(2f);
+            yield return new WaitForSeconds(0.2f);
+            Vector3 start = enemy.transform.position;
+
+            Assert.IsTrue(dash.TryDash(Vector3.forward));
+            yield return FinishDash();
+            yield return new WaitForSeconds(0.2f);
+
+            Assert.Less(FlatMoved(start, enemy.transform.position), 0.15f, "the dash should not shove the enemy");
+            Assert.Greater(player.transform.position.z, start.z + 1f, "the witch should come out the far side");
+            Assert.IsFalse(Physics.GetIgnoreCollision(player.GetComponent<Collider>(), enemy), "the enemy turns solid again once she is clear");
+        }
+
+        [UnityTest]
+        public IEnumerator EndingADashInsideAnEnemyDoesNotPopItAway()
+        {
+            Assert.IsTrue(inventory.Equip(inventory.GetWeapon<MusketWeapon>().Slot));
+            Collider enemy = SpawnEnemy(dash.MoveFor(DashStyle.Regular).distance);
+            yield return new WaitForSeconds(0.2f);
+            Vector3 start = enemy.transform.position;
+
+            Assert.IsTrue(dash.TryDash(Vector3.forward));
+            yield return FinishDash();
+            yield return new WaitForSeconds(0.2f);
+
+            Assert.Less(FlatMoved(start, enemy.transform.position), 0.15f, "finishing inside the enemy should not knock it away");
+            Assert.IsTrue(dash.IsGhostingThrough(enemy), "she stays able to walk out of it");
+        }
+
         [UnityTest]
         public IEnumerator BroomDashesAlternateBetweenRidingAndSweeping()
         {

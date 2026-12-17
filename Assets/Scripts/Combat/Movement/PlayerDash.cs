@@ -1,5 +1,6 @@
 // Dash on the dash button whose look depends on the weapon in hand
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Hedgewitch.Combat
@@ -57,6 +58,10 @@ namespace Hedgewitch.Combat
         [Tooltip("Seconds a dash press is remembered during cooldown.")]
         [Min(0f)] [SerializeField] private float inputBufferTime = 0.15f;
 
+        [Header("Enemies")]
+        [Tooltip("Dashes slip through enemies instead of shoving them. Each turns solid again once the witch is clear of it.")]
+        [SerializeField] private bool passThroughEnemies = true;
+
         private ICombatInput input;
         private ICombatMotor motor;
         private float elapsed;
@@ -64,6 +69,10 @@ namespace Hedgewitch.Combat
         private float cooldownTimer;
         private float bufferTimer;
         private Vector3 bufferedDirection;
+        private Rigidbody ownBody;
+        private readonly List<Collider> ownColliders = new List<Collider>();
+        private readonly List<Collider> ghosted = new List<Collider>();
+        private readonly Collider[] nearby = new Collider[32];
 
         public bool IsDashing { get; private set; }
 
@@ -106,6 +115,8 @@ namespace Hedgewitch.Combat
             {
                 hitReaction = GetComponent<HitReaction>();
             }
+
+            ownBody = GetComponent<Rigidbody>();
         }
 
         private void OnEnable()
@@ -124,7 +135,133 @@ namespace Hedgewitch.Combat
             }
 
             Stop(false);
+            SolidifyAll();
         }
+
+        private void FixedUpdate()
+        {
+            if (passThroughEnemies && IsDashing)
+            {
+                GhostNearbyEnemies();
+            }
+
+            if (ghosted.Count > 0)
+            {
+                SolidifyClearedEnemies();
+            }
+        }
+
+        // Stops enemies just ahead from colliding with the witch so the dash slips through them
+        private void GhostNearbyEnemies()
+        {
+            float reach = MoveFor(Style).Speed * Time.fixedDeltaTime * 2f + 0.5f;
+            foreach (Collider own in ownColliders)
+            {
+                if (own == null || !own.enabled)
+                {
+                    continue;
+                }
+
+                Bounds bounds = own.bounds;
+                float radius = Mathf.Max(bounds.extents.x, bounds.extents.z) + reach;
+                int count = Physics.OverlapSphereNonAlloc(bounds.center, radius, nearby, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
+                {
+                    Collider other = nearby[i];
+                    Rigidbody otherBody = other.attachedRigidbody;
+                    if (otherBody == null || otherBody == ownBody || otherBody.isKinematic || ghosted.Contains(other))
+                    {
+                        continue;
+                    }
+
+                    if (other.GetComponentInParent<IDamageable>() == null)
+                    {
+                        continue;
+                    }
+
+                    SetGhost(other, true);
+                    ghosted.Add(other);
+                }
+            }
+        }
+
+        // Enemies turn solid again once the witch no longer overlaps them so nobody gets popped apart
+        private void SolidifyClearedEnemies()
+        {
+            for (int i = ghosted.Count - 1; i >= 0; i--)
+            {
+                Collider other = ghosted[i];
+                if (other == null)
+                {
+                    ghosted.RemoveAt(i);
+                    continue;
+                }
+
+                if (IsDashing || Overlaps(other))
+                {
+                    continue;
+                }
+
+                SetGhost(other, false);
+                ghosted.RemoveAt(i);
+            }
+        }
+
+        private void SolidifyAll()
+        {
+            foreach (Collider other in ghosted)
+            {
+                if (other != null)
+                {
+                    SetGhost(other, false);
+                }
+            }
+
+            ghosted.Clear();
+        }
+
+        private void SetGhost(Collider other, bool ignore)
+        {
+            foreach (Collider own in ownColliders)
+            {
+                if (own != null)
+                {
+                    Physics.IgnoreCollision(own, other, ignore);
+                }
+            }
+        }
+
+        private bool Overlaps(Collider other)
+        {
+            foreach (Collider own in ownColliders)
+            {
+                if (own != null && own.enabled && Physics.ComputePenetration(
+                        own, own.transform.position, own.transform.rotation,
+                        other, other.transform.position, other.transform.rotation,
+                        out _, out _))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // The witch's own solid colliders gathered at each dash in case a weapon swap changed them
+        private void CollectOwnColliders()
+        {
+            ownColliders.Clear();
+            foreach (Collider own in GetComponentsInChildren<Collider>())
+            {
+                if (!own.isTrigger && own.attachedRigidbody == ownBody)
+                {
+                    ownColliders.Add(own);
+                }
+            }
+        }
+
+        // True while the witch is passing through an enemy or still standing inside one after a dash
+        public bool IsGhostingThrough(Collider other) => ghosted.Contains(other);
 
         private void Update()
         {
@@ -188,6 +325,11 @@ namespace Hedgewitch.Combat
             {
                 inventory.Current?.CancelAction();
                 inventory.InputSuspended = true;
+            }
+
+            if (passThroughEnemies)
+            {
+                CollectOwnColliders();
             }
 
             health?.GrantInvulnerability(invulnerableTime);
