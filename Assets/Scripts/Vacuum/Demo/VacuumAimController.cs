@@ -16,6 +16,8 @@ namespace Hedgewitch.Vacuum.Demo
         [Tooltip("Layers the aim ray can land on. Anything else falls through to the ground plane.")]
         [SerializeField] private LayerMask aimLayers = ~0;
 
+        private const int IgnoreRaycastLayer = 2;
+
         [Tooltip("Furthest the aim ray is traced.")]
         [Min(1f)] [SerializeField] private float maxAimDistance = 60f;
 
@@ -216,8 +218,9 @@ namespace Hedgewitch.Vacuum.Demo
             nearest = float.MaxValue;
             Transform self = transform.root;
 
+            // Invisible walls sit on Ignore Raycast and never catch the cursor
             int count = Physics.RaycastNonAlloc(
-                ray, aimHits, maxAimDistance, aimLayers, QueryTriggerInteraction.Ignore);
+                ray, aimHits, maxAimDistance, aimLayers & ~(1 << IgnoreRaycastLayer), QueryTriggerInteraction.Ignore);
 
             bool found = false;
 

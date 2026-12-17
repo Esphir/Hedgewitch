@@ -55,7 +55,8 @@ namespace Hedgewitch.Audio.EditorTools
                 ("footsteps", new SoundEventSpec("Enemy_Bruiser_Footsteps", "Enemies", 1f, 6, 0.05f).Varied(1f, 0.15f)),
                 ("attack", new SoundEventSpec("Enemy_Bruiser_Attack", "Enemies", 1f, 4, 0.1f).Varied(1f, 0f)),
                 ("hurt", new SoundEventSpec("Enemy_Bruiser_Hurt", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f)),
-                ("death", new SoundEventSpec("Enemy_Bruiser_Death", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f))
+                ("death", new SoundEventSpec("Enemy_Bruiser_Death", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f)),
+                ("impact", new SoundEventSpec("Enemy_Bruiser_Slam", "Enemies", 1f, 4, 0.05f).Varied(1f, 0f))
             }),
             (typeof(EnemySfxProfile), "EnemySfx_Wolfman", new[]
             {

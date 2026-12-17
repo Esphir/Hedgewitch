@@ -31,6 +31,12 @@ namespace Hedgewitch.Moors
         [Min(1f)] [SerializeField] private float chunkSize = 40f;
 
         [Header("Rules")]
+        [Tooltip("Places the End chunk as the way out. When off no End chunk is used, for levels left through the mist instead.")]
+        [SerializeField] private bool placeExitChunk = true;
+
+        [Tooltip("Levels every chunk's hills and hollows and settles its rocks and buildings onto the flat ground. The chunk prefabs keep their shapes.")]
+        [SerializeField] private bool flatGround;
+
         [Tooltip("Fewest grid steps between the start chunk and the exit chunk.")]
         [Min(1)] [SerializeField] private int minExitDistance = 3;
 
@@ -97,6 +103,17 @@ namespace Hedgewitch.Moors
 
         public MoorChunk EndChunk => ChunkAt(EndCell);
 
+        public bool PlacesExitChunk => placeExitChunk;
+
+        public bool FlatGround => flatGround;
+
+        public Transform PlayerStartMarker => playerStartMarker;
+
+        // Centre of the moor at ground level and its full width and depth
+        public Vector3 Centre => transform.position;
+
+        public Vector2 Size => new Vector2(width * chunkSize, depth * chunkSize);
+
         public Transform GeneratedRoot => generatedRoot;
 
         public Terrain Mountains { get; private set; }
@@ -120,6 +137,17 @@ namespace Hedgewitch.Moors
         public void EditorSetMountainPrefab(MoorMountainRing prefab)
         {
             mountainPrefab = prefab;
+        }
+
+        public void EditorSetExitChunk(bool place, int exitDistance)
+        {
+            placeExitChunk = place;
+            minExitDistance = exitDistance;
+        }
+
+        public void EditorSetFlatGround(bool flat)
+        {
+            flatGround = flat;
         }
 
         public void EditorSetMarkers(Transform start, Transform[] scatter)
@@ -170,7 +198,7 @@ namespace Hedgewitch.Moors
                 return;
             }
 
-            if (!database.HasAny(ChunkRole.Start) || !database.HasAny(ChunkRole.End) || !database.HasAny(ChunkRole.Moor))
+            if (!database.HasAny(ChunkRole.Start) || (placeExitChunk && !database.HasAny(ChunkRole.End)) || !database.HasAny(ChunkRole.Moor))
             {
                 Debug.LogError("[Moor] The database needs at least one Start, one End and one Moor chunk.", this);
                 return;
@@ -185,9 +213,16 @@ namespace Hedgewitch.Moors
             generatedRoot.SetParent(transform, false);
 
             StartCell = PickStartCell();
-            EndCell = PickEndCell(StartCell);
             Place(ChunkRole.Start, StartCell);
-            Place(ChunkRole.End, EndCell);
+            if (placeExitChunk)
+            {
+                EndCell = PickEndCell(StartCell);
+                Place(ChunkRole.End, EndCell);
+            }
+            else
+            {
+                EndCell = new Vector2Int(-1, -1);
+            }
             LeaveOutFirstMoorPieces();
 
             for (int y = 0; y < depth; y++)
@@ -211,7 +246,9 @@ namespace Hedgewitch.Moors
 
             MoveMarkers();
             KeepPreviewOutOfScene();
-            Debug.Log($"[Moor] Seed {layoutSeed}: {width}x{depth} chunks, start {StartCell}, exit {EndCell} ({GridDistance(StartCell, EndCell)} steps apart).", this);
+            Debug.Log(placeExitChunk
+                ? $"[Moor] Seed {layoutSeed}: {width}x{depth} chunks, start {StartCell}, exit {EndCell} ({GridDistance(StartCell, EndCell)} steps apart)."
+                : $"[Moor] Seed {layoutSeed}: {width}x{depth} chunks, start {StartCell}, no exit chunk.", this);
             Generated?.Invoke(this);
         }
 
@@ -345,6 +382,14 @@ namespace Hedgewitch.Moors
             chunk.QuarterTurns = turns;
             chunk.SourceName = entry.prefab.name;
             grid[cell.x, cell.y] = chunk;
+            if (flatGround)
+            {
+                MoorGround ground = chunk.GetComponent<MoorGround>();
+                if (ground != null)
+                {
+                    ground.Flatten();
+                }
+            }
 
             placedCounts.TryGetValue(entry.prefab, out int count);
             placedCounts[entry.prefab] = count + 1;
@@ -459,9 +504,14 @@ namespace Hedgewitch.Moors
             }
         }
 
+        public const int WallLayer = 2;
+
         private void AddWall(Transform parent, string wallName, Vector3 localCentre, Vector3 size)
         {
             GameObject wall = new GameObject(wallName);
+
+            // Ignore Raycast so the cursor and shots reach the ground in the mist instead of the wall's face
+            wall.layer = WallLayer;
             wall.transform.SetParent(parent, false);
             wall.transform.localPosition = localCentre + Vector3.up * (size.y * 0.5f - 1f);
             wall.AddComponent<BoxCollider>().size = size;

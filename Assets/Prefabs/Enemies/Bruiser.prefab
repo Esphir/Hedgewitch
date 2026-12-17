@@ -541,6 +541,7 @@ MonoBehaviour:
   body: {fileID: 7526863769934053806}
   knockbackResistance: 0.5
   staggerMultiplier: 1
+  staggerImmunity: 1.5
   disableWhileStaggered:
   - {fileID: 5049174883488369223}
   flashColor: {r: 1, g: 0.95, b: 0.85, a: 1}

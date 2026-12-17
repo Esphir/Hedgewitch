@@ -15,18 +15,18 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.7, g: 0.74, b: 0.73, a: 1}
+  m_FogColor: {r: 0.21, g: 0.25, b: 0.33, a: 1}
   m_FogMode: 1
   m_FogDensity: 0.01
   m_LinearFogStart: 45
   m_LinearFogEnd: 150
-  m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientSkyColor: {r: 0.22, g: 0.26, b: 0.36, a: 1}
+  m_AmbientEquatorColor: {r: 0.14, g: 0.16, b: 0.22, a: 1}
+  m_AmbientGroundColor: {r: 0.06, g: 0.065, b: 0.07, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 0
+  m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 0}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -146,8 +146,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
-  m_Intensity: 1.1
+  m_Color: {r: 0.66, g: 0.75, b: 1, a: 1}
+  m_Intensity: 0.7
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -156,7 +156,7 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 1
+    m_Strength: 0.6
     m_Bias: 0.05
     m_NormalBias: 0.4
     m_NearPlane: 0.2
@@ -817,22 +817,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Hedgewitch.Run::Hedgewitch.Run.WaveDirector
   generator: {fileID: 1915351297}
-  gateCentre: {fileID: 0}
+  border: {fileID: 1915351299}
   playerTag: Player
   startDistance: 14
   enemies:
-  - name: Basic
-    prefab: {fileID: 5153854333560587276, guid: 425cf96b94be65e42be789132acb89f6, type: 3}
-    cost: 1
-    fromMoor: 1
-    groupSize: 1
-    weight: 3
   - name: Clerk
     prefab: {fileID: 8457702051334439452, guid: 6e2f9a1ee07eba24b8f74127dcc17e9c, type: 3}
     cost: 2
     fromMoor: 1
     groupSize: 1
-    weight: 1.5
+    weight: 2
   - name: Wolf Pack
     prefab: {fileID: 1161125866624364399, guid: 2bbff2cf8e9008641811f47a84305c1c, type: 3}
     cost: 3
@@ -864,9 +858,11 @@ MonoBehaviour:
     color: {r: 0.9, g: 0.25, b: 0.3, a: 1}
   - name: Gold
     color: {r: 0.95, g: 0.95, b: 0.55, a: 1}
-  minGates: 2
-  maxGates: 3
-  gateRadius: 11
+  minPaths: 2
+  maxPaths: 3
+  pathWidth: 7
+  mistIn: 0.8
+  mistOut: 1.2
   showStatus: 1
 --- !u!4 &1813007044
 Transform:
@@ -924,6 +920,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1915351298}
   - component: {fileID: 1915351297}
+  - component: {fileID: 1915351299}
   m_Layer: 0
   m_Name: Moor Generator
   m_TagString: Untagged
@@ -944,12 +941,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Hedgewitch.Moors::Hedgewitch.Moors.MoorGenerator
   database: {fileID: 11400000, guid: e258a42771319ef46b35d6023a09aa9a, type: 2}
-  mountainPrefab: {fileID: 1787154552531594489, guid: a237f97ba1626c14da2a4201f46b0d20, type: 3}
-  mountains: {fileID: 11400000, guid: 67782663ca73c09409be0ed45435202d, type: 2}
-  width: 5
-  depth: 5
+  mountainPrefab: {fileID: 0}
+  mountains: {fileID: 0}
+  width: 2
+  depth: 2
   chunkSize: 40
-  minExitDistance: 3
+  placeExitChunk: 0
+  flatGround: 1
+  minExitDistance: 1
   repeatPenalty: 0.25
   allowRotation: 1
   useFixedSeed: 0
@@ -984,6 +983,30 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1915351299
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1915351296}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 005d6830c529d6d4abd268ec88958ce0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hedgewitch.Moors::Hedgewitch.Moors.MoorMistBorder
+  generator: {fileID: 1915351297}
+  size: {x: 80, y: 80}
+  slotWidth: 16
+  mistColor: {r: 0.21, g: 0.25, b: 0.33, a: 1}
+  depth: 6
+  height: 7
+  thickness: 0.85
+  puffsPerMetre: 0.6
+  floorMargin: 60
+  tintFogAndSky: 1
+  pathWidth: 7
+  openPathMist: 0.2
 --- !u!1 &2027513444
 GameObject:
   m_ObjectHideFlags: 0
@@ -1152,11 +1175,6 @@ MonoBehaviour:
   - name: Bruiser
     prefab: {fileID: 8472691916994680960, guid: 8a8add3995e5cc548a8ac9b6604ac0fd, type: 3}
     hotkey: 16
-    groupSize: 1
-    groupSpread: 2.5
-  - name: Basic Enemy
-    prefab: {fileID: 5153854333560587276, guid: 425cf96b94be65e42be789132acb89f6, type: 3}
-    hotkey: 28
     groupSize: 1
     groupSpread: 2.5
   - name: Wolfman Pack

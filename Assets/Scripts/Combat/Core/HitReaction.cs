@@ -21,6 +21,9 @@ namespace Hedgewitch.Combat
         [Tooltip("Scales how long hits stagger this body.")]
         [Min(0f)] [SerializeField] private float staggerMultiplier = 1f;
 
+        [Tooltip("Seconds after a stagger wears off when new hits cannot stagger again, so big enemies cannot be stun locked. 0 for none.")]
+        [Min(0f)] [SerializeField] private float staggerImmunity;
+
         [Tooltip("Behaviours switched off while staggered, typically the AI brain, so it cannot steer out of a knockback.")]
         [SerializeField] private Behaviour[] disableWhileStaggered = new Behaviour[0];
 
@@ -38,8 +41,21 @@ namespace Hedgewitch.Combat
         private MaterialPropertyBlock clearBlock;
         private float staggerTimer;
         private float flashTimer;
+        private float immuneUntil = -1f;
 
         public bool IsStaggered => staggerTimer > 0f;
+
+        // Shrugging off staggers after the last one wore off
+        public bool IsStaggerImmune => Time.time < immuneUntil;
+
+        // Hits still hurt and flash but cannot stagger or shove, used while an attack cannot be interrupted
+        public bool Unstoppable { get; set; }
+
+        public float StaggerImmunity
+        {
+            get => staggerImmunity;
+            set => staggerImmunity = Mathf.Max(0f, value);
+        }
 
         public float StaggerRemaining => Mathf.Max(0f, staggerTimer);
 
@@ -95,6 +111,7 @@ namespace Hedgewitch.Combat
                 if (staggerTimer <= 0f)
                 {
                     EndStagger();
+                    immuneUntil = Time.time + staggerImmunity;
                 }
             }
         }
@@ -115,7 +132,7 @@ namespace Hedgewitch.Combat
         public void Stagger(float seconds)
         {
             seconds *= staggerMultiplier;
-            if (seconds <= 0f)
+            if (seconds <= 0f || Unstoppable || IsStaggerImmune)
             {
                 return;
             }
@@ -142,7 +159,7 @@ namespace Hedgewitch.Combat
 
         private void Shove(in DamageInfo info)
         {
-            if (body == null || body.isKinematic)
+            if (body == null || body.isKinematic || Unstoppable)
             {
                 return;
             }

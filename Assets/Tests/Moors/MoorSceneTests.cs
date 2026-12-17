@@ -1,4 +1,4 @@
-// Play mode smoke test that the MoorTest scene builds a moor and puts the player on it
+// Play mode smoke tests that the misty MoorTest scene and the saved open moor each build a moor and put the player on it
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
@@ -9,10 +9,11 @@ using UnityEngine.TestTools;
 
 namespace Hedgewitch.Moors.Tests
 {
-    public class MoorSceneTests
+    public abstract class MoorSceneFixture
     {
-        private const string ScenePath = "Assets/Scenes/MoorTest.unity";
-        private Scene scene;
+        protected abstract string ScenePath { get; }
+
+        protected Scene scene;
 
         [UnitySetUp]
         public IEnumerator LoadScene()
@@ -50,14 +51,28 @@ namespace Hedgewitch.Moors.Tests
             yield return null;
         }
 
+    }
+
+    public class MoorSceneTests : MoorSceneFixture
+    {
+        protected override string ScenePath => "Assets/Scenes/MoorTest.unity";
+
         [UnityTest]
-        public IEnumerator PlayStartsOnAFreshMoorWithThePlayerAtTheStart()
+        public IEnumerator PlayStartsOnASmallFlatMistyMoorWithThePlayerAtTheStart()
         {
             MoorGenerator generator = Object.FindAnyObjectByType<MoorGenerator>();
             Assert.IsNotNull(generator);
             Assert.IsNotNull(generator.GeneratedRoot, "the generator should build a moor when play starts");
             Assert.IsNotNull(generator.StartChunk);
-            Assert.IsNotNull(generator.EndChunk);
+            Assert.AreEqual(2, generator.Width, "the misty moor is a small one");
+            Assert.AreEqual(2, generator.Depth);
+            Assert.IsNull(generator.EndChunk, "the way out is through the mist, not an exit chunk");
+            Assert.IsNull(generator.Mountains, "the mist replaces the mountains");
+            Assert.IsTrue(generator.FlatGround, "the misty moor is flat");
+
+            MoorMistBorder border = generator.GetComponent<MoorMistBorder>();
+            Assert.IsNotNull(border, "the moor should be ringed by mist");
+            Assert.AreEqual(20, border.Slots.Count, "an 80 m moor has five 16 m stretches of edge on each side");
 
             GameObject player = GameObject.FindWithTag("Player");
             Vector3 spawn = generator.StartChunk.PlayerSpawn.position;
@@ -89,10 +104,31 @@ namespace Hedgewitch.Moors.Tests
 
                 Assert.AreNotEqual(new Vector2Int(-1, -1), cell, $"{point.name} should sit on a chunk centre");
                 Assert.AreNotEqual(generator.StartCell, cell, $"{point.name} should stay off the start chunk");
-                Assert.IsTrue(used.Add(cell), $"{point.name} shares a chunk with another spawn point");
+
+                // Points share chunks only once every chunk away from the start has one
+                bool fresh = used.Add(cell);
+                Assert.IsTrue(fresh || used.Count == generator.Width * generator.Depth - 1, $"{point.name} shares a chunk while another is free");
             }
 
             Assert.AreEqual(1, Object.FindObjectsByType<AudioListener>().Count(l => l.enabled), "exactly one listener should be live");
+        }
+    }
+
+    public class OpenMoorSceneTests : MoorSceneFixture
+    {
+        protected override string ScenePath => "Assets/Scenes/MoorOpenWorld.unity";
+
+        [UnityTest]
+        public IEnumerator TheSavedOpenMoorStillBuildsWithItsMountainsAndExit()
+        {
+            MoorGenerator generator = Object.FindAnyObjectByType<MoorGenerator>();
+            Assert.IsNotNull(generator, "the saved open moor should keep its generator");
+            Assert.IsNotNull(generator.GeneratedRoot);
+            Assert.AreEqual(5, generator.Width, "the saved moor keeps its old size");
+            Assert.IsNotNull(generator.EndChunk, "the saved moor keeps its exit chunk");
+            Assert.IsNotNull(generator.Mountains, "the saved moor keeps its mountains");
+            Assert.IsNull(Object.FindAnyObjectByType<MoorMistBorder>(), "the saved moor has no mist border");
+            yield return null;
         }
     }
 }

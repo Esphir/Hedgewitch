@@ -27,6 +27,9 @@ namespace Hedgewitch.Combat.EditorTools
 
         private const float BruiserHeight = 2.2f;
         private const float BruiserRadius = 0.6f;
+
+        // Seconds the bruiser shrugs off staggers after one wears off so he cannot be stun locked
+        public const float BruiserStaggerImmunity = 1.5f;
         private const float WolfmanHeight = 1.1f;
         private const float WolfmanRadius = 0.32f;
         private const float ClerkHeight = 1.9f;
@@ -97,6 +100,7 @@ namespace Hedgewitch.Combat.EditorTools
                 SerializedObject reactionData = new SerializedObject(reaction);
                 reactionData.FindProperty("body").objectReferenceValue = body;
                 reactionData.FindProperty("knockbackResistance").floatValue = 0.5f;
+                reactionData.FindProperty("staggerImmunity").floatValue = BruiserStaggerImmunity;
                 SerializedProperty paused = reactionData.FindProperty("disableWhileStaggered");
                 paused.arraySize = 1;
                 paused.GetArrayElementAtIndex(0).objectReferenceValue = brain;

@@ -357,6 +357,110 @@ namespace Hedgewitch.Moors.Tests
             }
         }
 
+        private MoorGenerator SmallMistMoor(bool flat)
+        {
+            GameObject host = new GameObject("Test Moor");
+            host.SetActive(false);
+            spawned.Add(host);
+            MoorGenerator generator = host.AddComponent<MoorGenerator>();
+#if UNITY_EDITOR
+            generator.EditorConfigure(database, null, 2, 2, 40f, false);
+            generator.EditorSetExitChunk(false, 1);
+            generator.EditorSetFlatGround(flat);
+#endif
+            host.SetActive(true);
+            return generator;
+        }
+
+        [Test]
+        public void A_small_moor_without_an_exit_chunk_never_uses_the_end_chunk()
+        {
+            MoorGenerator generator = SmallMistMoor(false);
+            for (int seed = 0; seed < 40; seed++)
+            {
+                generator.Generate(seed);
+                Assert.IsNotNull(generator.StartChunk);
+                Assert.IsNull(generator.EndChunk, "no exit chunk is placed");
+                Assert.IsNull(generator.Mountains, "no mountains without a mountain profile");
+                for (int y = 0; y < 2; y++)
+                {
+                    for (int x = 0; x < 2; x++)
+                    {
+                        MoorChunk chunk = generator.ChunkAt(new Vector2Int(x, y));
+                        Assert.IsNotNull(chunk, "every cell is filled");
+                        Assert.AreNotEqual(ChunkRole.End, chunk.Role, $"seed {seed} used the stone circle end chunk");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void The_invisible_walls_never_catch_the_cursor()
+        {
+            MoorGenerator generator = SmallMistMoor(true);
+            generator.Generate(1);
+            Physics.SyncTransforms();
+            int aimMask = ~(1 << MoorGenerator.WallLayer);
+            foreach (string side in new[] { "North", "South", "East", "West" })
+            {
+                Transform wall = generator.GeneratedRoot.GetComponentsInChildren<Transform>().First(t => t.name == $"Moor Wall {side}");
+                Assert.AreEqual(MoorGenerator.WallLayer, wall.gameObject.layer, $"the {side} wall should sit on Ignore Raycast");
+            }
+
+            // A camera ray from outside the moor at the isometric angle, aimed at the ground 3 m inside the south edge
+            Vector3 target = generator.Centre + new Vector3(0f, 0f, -generator.Size.y * 0.5f + 3f);
+            Vector3 from = target + new Vector3(0f, 20f, -20f);
+            Assert.IsTrue(Physics.Raycast(from, (target - from).normalized, out RaycastHit hit, 100f, aimMask, QueryTriggerInteraction.Ignore));
+            Assert.AreNotEqual(MoorGenerator.WallLayer, hit.collider.gameObject.layer, "the cursor ray should pass the wall");
+            Assert.Greater(hit.point.z, generator.Centre.z - generator.Size.y * 0.5f, "the cursor ray should land inside the moor, in the mist");
+        }
+
+        [Test]
+        public void Flat_ground_levels_every_chunk_and_settles_its_dressing()
+        {
+            MoorGenerator generator = SmallMistMoor(true);
+            for (int seed = 0; seed < 12; seed++)
+            {
+                generator.Generate(seed);
+                foreach (MoorGround ground in generator.GeneratedRoot.GetComponentsInChildren<MoorGround>())
+                {
+                    Assert.IsTrue(ground.IsFlattened);
+                    Assert.AreEqual(0f, ground.MeshHeight(5f, 7f), 1e-4f, "the height lookup should match the flat ground");
+                    Transform floor = ground.transform.Find(MoorGround.GroundName);
+                    Bounds bounds = floor.GetComponent<MeshFilter>().sharedMesh.bounds;
+                    Assert.AreEqual(0f, bounds.size.y, 1e-4f, $"{ground.name} still has hills or hollows");
+                    Assert.AreEqual(bounds, floor.GetComponent<MeshCollider>().sharedMesh.bounds, "the collider should be the flat ground too");
+
+                    foreach (Renderer renderer in ground.GetComponentsInChildren<Renderer>())
+                    {
+                        if (renderer.transform.IsChildOf(floor))
+                        {
+                            continue;
+                        }
+
+                        Assert.IsFalse(renderer.name.Contains("Water"), $"{ground.name} kept water with no hollow to hold it");
+                        Assert.Greater(renderer.bounds.max.y, ground.transform.position.y + 0.01f, $"{renderer.name} in {ground.name} is buried in the flat ground");
+                    }
+
+                    // Each group of dressing such as a tor or a cottage still stands on the ground
+                    Transform dressing = ground.transform.Find("Dressing");
+                    foreach (Transform group in dressing != null ? dressing.Cast<Transform>() : Enumerable.Empty<Transform>())
+                    {
+                        float lowest = float.MaxValue;
+                        foreach (Renderer renderer in group.GetComponentsInChildren<Renderer>())
+                        {
+                            lowest = Mathf.Min(lowest, renderer.bounds.min.y);
+                        }
+
+                        if (lowest < float.MaxValue)
+                        {
+                            Assert.Less(lowest, ground.transform.position.y + 1f, $"{group.name} in {ground.name} floats above the flat ground");
+                        }
+                    }
+                }
+            }
+        }
+
         [Test]
         public void Later_moors_leave_out_the_cottage()
         {

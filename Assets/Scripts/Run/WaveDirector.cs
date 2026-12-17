@@ -1,9 +1,10 @@
-// Runs one moor's fight as waves of enemies around the witch, then leaves a reward that opens the gates to the next moor
+// Runs one moor's fight as waves of enemies around the witch, then leaves a reward that opens paths through the mist to the next moor
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using Hedgewitch.Combat;
 using Hedgewitch.Moors;
+using Hedgewitch.Vacuum.Demo;
 using UnityEngine;
 using UnityEngine.AI;
 using Random = UnityEngine.Random;
@@ -22,8 +23,10 @@ namespace Hedgewitch.Run
             // Every wave is down and the reward is waiting
             Reward,
 
-            // Reward taken and the gates are open
+            // Reward taken and the paths are open
             Choosing,
+
+            // Walking through the mist while the next moor is built
             Leaving
         }
 
@@ -60,11 +63,11 @@ namespace Hedgewitch.Run
         }
 
         [Header("Moor")]
-        [Tooltip("Finds the stone circle where the gates stand. Leave empty to use Gate Centre instead.")]
+        [Tooltip("Builds the next moor in place when a path is taken. Leave empty to only move the witch.")]
         [SerializeField] private MoorGenerator generator;
 
-        [Tooltip("Where the gates stand when there is no generator.")]
-        [SerializeField] private Transform gateCentre;
+        [Tooltip("The mist round the edge that the paths open through.")]
+        [SerializeField] private MoorMistBorder border;
 
         [SerializeField] private string playerTag = "Player";
 
@@ -111,8 +114,8 @@ namespace Hedgewitch.Run
         [Tooltip("Seconds a warning mark shows on the ground before the enemy appears.")]
         [Min(0f)] [SerializeField] private float spawnWarning = 0.8f;
 
-        [Header("Reward and gates")]
-        [Tooltip("Placeholder rewards until the real ones exist. Each gate shows one and the next moor's reward is the one picked.")]
+        [Header("Reward and paths")]
+        [Tooltip("Placeholder rewards until the real ones exist. Each path shows one and the next moor's reward is the one picked.")]
         [SerializeField] private List<RewardKind> rewards = new List<RewardKind>
         {
             new RewardKind { name = "Boon", color = new Color(1f, 0.8f, 0.25f) },
@@ -120,17 +123,24 @@ namespace Hedgewitch.Run
             new RewardKind { name = "Gold", color = new Color(0.95f, 0.95f, 0.55f) }
         };
 
-        [Min(1)] [SerializeField] private int minGates = 2;
-        [Min(1)] [SerializeField] private int maxGates = 3;
+        [Min(1)] [SerializeField] private int minPaths = 2;
+        [Min(1)] [SerializeField] private int maxPaths = 3;
 
-        [Tooltip("Metres from the stone circle's centre to each gate.")]
-        [Min(1f)] [SerializeField] private float gateRadius = 11f;
+        [Tooltip("Width of each path through the mist in metres.")]
+        [Min(1f)] [SerializeField] private float pathWidth = 7f;
+
+        [Header("Moving on")]
+        [Tooltip("Seconds the screen takes to fill with mist after taking a path.")]
+        [Min(0f)] [SerializeField] private float mistIn = 0.8f;
+
+        [Tooltip("Seconds the mist takes to clear on the new moor.")]
+        [Min(0f)] [SerializeField] private float mistOut = 1.2f;
 
         [Tooltip("Shows the wave count and what to do next at the top of the screen.")]
         [SerializeField] private bool showStatus = true;
 
         private readonly List<Tracked> alive = new List<Tracked>();
-        private readonly List<MoorGate> gates = new List<MoorGate>();
+        private readonly List<MistPath> paths = new List<MistPath>();
         private Transform player;
         private Vector3 arrival;
         private int wave;
@@ -141,6 +151,8 @@ namespace Hedgewitch.Run
         private Vector3 lastDeath;
         private RewardOrb orb;
         private GUIStyle statusStyle;
+        private float mistCover;
+        private Texture2D mistTexture;
 
         public Phase CurrentPhase { get; private set; } = Phase.Waiting;
 
@@ -154,7 +166,10 @@ namespace Hedgewitch.Run
 
         public RewardOrb Reward => orb;
 
-        public IReadOnlyList<MoorGate> Gates => gates;
+        public IReadOnlyList<MistPath> Paths => paths;
+
+        // 0 clear and 1 the screen full of mist
+        public float MistCover => mistCover;
 
         public IReadOnlyList<RewardKind> Rewards => rewards;
 
@@ -164,13 +179,16 @@ namespace Hedgewitch.Run
         // Hook for the real rewards once they exist
         public event Action<WaveDirector, int> RewardCollected;
 
-        public event Action<WaveDirector, int> GateChosen;
+        public event Action<WaveDirector, int> PathChosen;
+
+        // Fires once the next moor is built and the witch is standing in it
+        public event Action<WaveDirector> Arrived;
 
 #if UNITY_EDITOR
-        public void EditorConfigure(MoorGenerator moor, Transform centre, List<EnemyEntry> enemyList)
+        public void EditorConfigure(MoorGenerator moor, MoorMistBorder mist, List<EnemyEntry> enemyList)
         {
             generator = moor;
-            gateCentre = centre;
+            border = mist;
             enemies = enemyList;
         }
 
@@ -181,6 +199,8 @@ namespace Hedgewitch.Run
             waveGap = gap;
             firstMoorWaves = waves;
             baseBudget = budget;
+            mistIn = 0.1f;
+            mistOut = 0.1f;
         }
 #endif
 
@@ -202,7 +222,14 @@ namespace Hedgewitch.Run
             player = found != null ? found.transform : null;
             arrival = player != null ? player.position : transform.position;
             waveCount = WavesFor(MoorRun.MoorNumber);
-            PlaceGates();
+            MoorMistBorder.Side? start = null;
+            if (border != null)
+            {
+                border.EnsureBuilt();
+                start = border.Slots.Count > 0 ? border.Nearest(arrival).Side : (MoorMistBorder.Side?)null;
+            }
+
+            PlacePaths(start);
         }
 
         private void Update()
@@ -340,6 +367,13 @@ namespace Hedgewitch.Run
                 Vector2 direction = Random.insideUnitCircle.normalized;
                 float distance = Random.Range(spawnMinDistance, Mathf.Max(spawnMinDistance, spawnMaxDistance));
                 Vector3 candidate = centre + new Vector3(direction.x, 0f, direction.y) * distance;
+
+                // Nothing comes out of the mist
+                if (border != null && !border.Contains(candidate, 1f))
+                {
+                    continue;
+                }
+
                 if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 3f, NavMesh.AllAreas))
                 {
                     return hit.position;
@@ -433,37 +467,37 @@ namespace Hedgewitch.Run
         private void HandleRewardCollected(RewardOrb taken)
         {
             CurrentPhase = Phase.Choosing;
-            foreach (MoorGate gate in gates)
+            foreach (MistPath path in paths)
             {
-                gate.Open();
+                path.Open();
             }
 
             RewardCollected?.Invoke(this, taken.Kind);
         }
 
-        // Gates round the stone circle facing out, each offering a different reward where it can
-        private void PlaceGates()
+        // Paths through the mist side by side on the far edge from where the witch came in
+        private void PlacePaths(MoorMistBorder.Side? cameFrom)
         {
-            Vector3 centre;
-            if (generator != null && generator.EndChunk != null)
+            foreach (MistPath old in paths)
             {
-                MoorExit exit = generator.EndChunk.Exit;
-                centre = exit != null ? exit.transform.position : generator.EndChunk.transform.position;
+                if (old != null)
+                {
+                    Destroy(old.gameObject);
+                }
             }
-            else if (gateCentre != null)
+
+            paths.Clear();
+            if (border == null || border.Slots.Count == 0)
             {
-                centre = gateCentre.position;
-            }
-            else
-            {
-                Debug.LogWarning("[Waves] No generator or Gate Centre so there are no gates to the next moor.", this);
+                Debug.LogWarning("[Waves] No mist border so there are no paths to the next moor.", this);
                 return;
             }
 
-            int count = Random.Range(minGates, Mathf.Max(minGates, maxGates) + 1);
-            // Shuffled rounds of every reward so gates only repeat one when there are more gates than rewards
+            List<MoorMistBorder.Slot> picked = PickPathSlots(cameFrom);
+
+            // Shuffled rounds of every reward so paths only repeat one when there are more paths than rewards
             List<int> kinds = new List<int>();
-            while (kinds.Count < count && rewards.Count > 0)
+            while (kinds.Count < picked.Count && rewards.Count > 0)
             {
                 List<int> round = new List<int>();
                 for (int k = 0; k < rewards.Count; k++)
@@ -475,21 +509,66 @@ namespace Hedgewitch.Run
                 kinds.AddRange(round);
             }
 
-            float turn = Random.Range(0f, 360f);
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < picked.Count; i++)
             {
-                Quaternion facing = Quaternion.Euler(0f, turn + i * 360f / count, 0f);
-                Vector3 spot = Ground(centre + facing * Vector3.forward * gateRadius);
                 int kind = kinds.Count > i ? kinds[i] : 0;
                 RewardKind reward = rewards.Count > kind ? rewards[kind] : new RewardKind();
-                MoorGate gate = MoorGate.Create(spot, facing, kind, reward.name, reward.color);
-                gate.transform.SetParent(transform, true);
-                gate.Chosen += HandleGateChosen;
-                gates.Add(gate);
+                MistPath path = MistPath.Create(border, picked[i], pathWidth, kind, reward.name, reward.color);
+                path.transform.SetParent(transform, true);
+                path.Chosen += HandlePathChosen;
+                paths.Add(path);
             }
         }
 
-        private void HandleGateChosen(MoorGate chosen)
+        // Neighbouring stretches round the middle of the far side, spilling onto the sides next to it only if it runs short
+        private List<MoorMistBorder.Slot> PickPathSlots(MoorMistBorder.Side? cameFrom)
+        {
+            MoorMistBorder.Side far = cameFrom.HasValue
+                ? MoorMistBorder.OppositeSide(cameFrom.Value)
+                : (MoorMistBorder.Side)Random.Range(0, 4);
+            List<MoorMistBorder.Slot> side = new List<MoorMistBorder.Slot>();
+            List<MoorMistBorder.Slot> spare = new List<MoorMistBorder.Slot>();
+            foreach (MoorMistBorder.Slot slot in border.Slots)
+            {
+                if (slot.Side == far)
+                {
+                    side.Add(slot);
+                }
+                else if (slot.Side != cameFrom)
+                {
+                    spare.Add(slot);
+                }
+            }
+
+            side.Sort((a, b) => a.Index.CompareTo(b.Index));
+            int count = Random.Range(minPaths, Mathf.Max(minPaths, maxPaths) + 1);
+            List<MoorMistBorder.Slot> picked = new List<MoorMistBorder.Slot>();
+            int take = Mathf.Min(count, side.Count);
+
+            // The stretch at each end of a side meets the corner so it is only used when the middle is too short
+            int skip = side.Count - take >= 2 ? 1 : 0;
+            int lowest = skip;
+            int highest = side.Count - take - skip;
+            int start = Mathf.Clamp((side.Count - take) / 2 + Random.Range(-1, 2), lowest, highest);
+            for (int i = 0; i < take; i++)
+            {
+                picked.Add(side[start + i]);
+            }
+
+            if (picked.Count < count)
+            {
+                Vector3 farCentre = side.Count > 0 ? side[side.Count / 2].Centre : border.Centre;
+                spare.Sort((a, b) => FlatDistance(a.Centre, farCentre).CompareTo(FlatDistance(b.Centre, farCentre)));
+                for (int i = 0; i < spare.Count && picked.Count < count; i++)
+                {
+                    picked.Add(spare[i]);
+                }
+            }
+
+            return picked;
+        }
+
+        private void HandlePathChosen(MistPath chosen)
         {
             if (CurrentPhase != Phase.Choosing)
             {
@@ -497,16 +576,95 @@ namespace Hedgewitch.Run
             }
 
             CurrentPhase = Phase.Leaving;
-            foreach (MoorGate gate in gates)
+            foreach (MistPath path in paths)
             {
-                if (gate != chosen)
+                if (path != chosen)
                 {
-                    gate.Close();
+                    path.Close();
                 }
             }
 
-            GateChosen?.Invoke(this, chosen.Kind);
-            MoorRun.Advance(chosen.Kind);
+            PathChosen?.Invoke(this, chosen.Kind);
+            StartCoroutine(MoveOn(chosen.Slot, chosen.Kind));
+        }
+
+        // Fills the screen with mist, builds the next moor behind it and lets the witch walk out the other side
+        private IEnumerator MoveOn(MoorMistBorder.Slot leaving, int kind)
+        {
+            yield return FadeMist(1f, mistIn);
+
+            MoorRun.Advance(kind);
+            border.ClosePaths();
+            MoorMistBorder.Slot arriveAt = border.Opposite(leaving);
+            float standHeight = player != null ? player.position.y - Ground(player.position).y : 1f;
+            if (generator != null)
+            {
+                generator.Generate();
+            }
+
+            // The border builds again with the new moor so its slots are fresh
+            MoorMistBorder.Slot fresh = border.Nearest(arriveAt.Centre);
+            Vector3 spot = Ground(border.ArrivalPoint(fresh)) + Vector3.up * standHeight;
+            PlacePlayer(spot, Quaternion.LookRotation(fresh.Inward));
+
+            wave = 0;
+            waveSize = 0;
+            nextWaveTime = -1f;
+            alive.Clear();
+            orb = null;
+            arrival = spot;
+            waveCount = WavesFor(MoorRun.MoorNumber);
+            CurrentPhase = Phase.Waiting;
+            PlacePaths(fresh.Side);
+            Arrived?.Invoke(this);
+
+            yield return FadeMist(0f, mistOut);
+        }
+
+        private void PlacePlayer(Vector3 spot, Quaternion facing)
+        {
+            if (player == null)
+            {
+                return;
+            }
+
+            Rigidbody body = player.GetComponent<Rigidbody>();
+            if (body != null)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.position = spot;
+                body.rotation = facing;
+            }
+
+            player.SetPositionAndRotation(spot, facing);
+            Physics.SyncTransforms();
+
+            // Respawns happen where the witch came in
+            Transform start = generator != null ? generator.PlayerStartMarker : null;
+            if (start != null)
+            {
+                start.SetPositionAndRotation(spot, facing);
+            }
+
+            IsometricCameraRig rig = FindAnyObjectByType<IsometricCameraRig>();
+            if (rig != null)
+            {
+                rig.SnapToTarget();
+            }
+        }
+
+        private IEnumerator FadeMist(float target, float seconds)
+        {
+            float from = mistCover;
+            float time = 0f;
+            while (time < seconds)
+            {
+                time += Time.deltaTime;
+                mistCover = Mathf.Lerp(from, target, Mathf.Clamp01(time / seconds));
+                yield return null;
+            }
+
+            mistCover = target;
         }
 
         // Drops a point onto whatever solid ground is under it
@@ -533,7 +691,7 @@ namespace Hedgewitch.Run
             return ground;
         }
 
-        private static void Shuffle(List<int> list)
+        private static void Shuffle<T>(List<T> list)
         {
             for (int i = list.Count - 1; i > 0; i--)
             {
@@ -551,7 +709,20 @@ namespace Hedgewitch.Run
 
         private void OnGUI()
         {
-            if (!showStatus)
+            if (mistCover > 0f)
+            {
+                if (mistTexture == null)
+                {
+                    mistTexture = Texture2D.whiteTexture;
+                }
+
+                Color mist = border != null ? border.MistColor : Color.white;
+                GUI.color = new Color(mist.r, mist.g, mist.b, mistCover);
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), mistTexture);
+                GUI.color = Color.white;
+            }
+
+            if (!showStatus || mistCover > 0.5f)
             {
                 return;
             }
@@ -575,13 +746,17 @@ namespace Hedgewitch.Run
                     text = "Moor cleared. Take the reward";
                     break;
                 case Phase.Choosing:
-                    text = "Choose a gate at the standing stones";
+                    text = "Choose a path through the mist";
                     break;
                 default:
                     text = "";
                     break;
             }
 
+            // Dark shadow so the text reads against pale mist
+            statusStyle.normal.textColor = new Color(0f, 0f, 0f, 0.7f);
+            GUI.Label(new Rect(2f, 14f, Screen.width, 30f), text, statusStyle);
+            statusStyle.normal.textColor = Color.white;
             GUI.Label(new Rect(0f, 12f, Screen.width, 30f), text, statusStyle);
         }
     }

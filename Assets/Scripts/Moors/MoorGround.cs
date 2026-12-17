@@ -181,6 +181,164 @@ namespace Hedgewitch.Moors
             slopeScale = steepest > allowed ? Mathf.Max(0.2f, allowed / steepest) : 1f;
         }
 
+        private readonly List<Mesh> flatMeshes = new List<Mesh>();
+
+        public bool IsFlattened { get; private set; }
+
+        private void OnDestroy()
+        {
+            foreach (Mesh mesh in flatMeshes)
+            {
+                Discard(mesh);
+            }
+        }
+
+        // Levels this placed chunk and settles what stood on its hills or sat in its hollows onto the flat ground
+        public void Flatten()
+        {
+            if (IsFlattened)
+            {
+                return;
+            }
+
+            Transform root = transform;
+            Transform floor = root.Find(GroundName);
+            Transform surfaces = root.Find(SurfacesName);
+            List<Transform> tops = new List<Transform>();
+            foreach (Transform child in root)
+            {
+                if (child != floor && child != surfaces)
+                {
+                    tops.Add(child);
+                }
+            }
+
+            foreach (Transform top in tops)
+            {
+                Settle(top);
+            }
+
+            if (floor != null)
+            {
+                FlattenMesh(floor, 0f, true);
+            }
+
+            if (surfaces != null)
+            {
+                List<Transform> layers = new List<Transform>();
+                foreach (Transform layer in surfaces)
+                {
+                    layers.Add(layer);
+                }
+
+                foreach (Transform layer in layers)
+                {
+                    Renderer renderer = layer.GetComponent<Renderer>();
+                    bool water = layer.name.Contains("Water") || (renderer != null && waterMaterial != null && renderer.sharedMaterial == waterMaterial);
+                    if (water)
+                    {
+                        // No hollows left to hold water
+                        layer.gameObject.SetActive(false);
+                        Discard(layer.gameObject);
+                    }
+                    else
+                    {
+                        FlattenMesh(layer, SurfaceLift, false);
+                    }
+                }
+            }
+
+            slopeScale = 0f;
+            IsFlattened = true;
+        }
+
+        // Moves each piece by the ground height under it, except things spanning a hollow such as a bridge deck which stay put
+        private void Settle(Transform item)
+        {
+            bool solid = item.GetComponent<Renderer>() != null || item.GetComponent<Collider>() != null;
+            if (!solid && item.childCount > 0)
+            {
+                List<Transform> children = new List<Transform>();
+                foreach (Transform child in item)
+                {
+                    children.Add(child);
+                }
+
+                foreach (Transform child in children)
+                {
+                    Settle(child);
+                }
+
+                return;
+            }
+
+            Transform root = transform;
+            Vector3 middle = item.position;
+            float bottom = float.NaN;
+            Renderer[] renderers = item.GetComponentsInChildren<Renderer>();
+            if (renderers.Length > 0)
+            {
+                Bounds bounds = renderers[0].bounds;
+                foreach (Renderer renderer in renderers)
+                {
+                    bounds.Encapsulate(renderer.bounds);
+                }
+
+                middle = bounds.center;
+                bottom = root.InverseTransformPoint(bounds.min).y;
+            }
+
+            Vector3 local = root.InverseTransformPoint(middle);
+            float height = MeshHeight(local.x, local.z);
+            bool resting = float.IsNaN(bottom) || bottom - height < 0.6f;
+            if (height > 0f || resting)
+            {
+                item.position -= root.up * height;
+            }
+        }
+
+        private void FlattenMesh(Transform part, float level, bool collider)
+        {
+            MeshFilter filter = part.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null || !filter.sharedMesh.isReadable)
+            {
+                return;
+            }
+
+            // A copy so the saved mesh the prefab uses is never touched
+            Mesh flat = Instantiate(filter.sharedMesh);
+            flat.name = filter.sharedMesh.name + " Flat";
+            Vector3[] vertices = flat.vertices;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                vertices[i].y = level;
+            }
+
+            flat.vertices = vertices;
+            flat.RecalculateNormals();
+            flat.RecalculateBounds();
+            flatMeshes.Add(flat);
+            filter.sharedMesh = flat;
+            MeshCollider meshCollider = collider ? part.GetComponent<MeshCollider>() : null;
+            if (meshCollider != null)
+            {
+                meshCollider.sharedMesh = null;
+                meshCollider.sharedMesh = flat;
+            }
+        }
+
+        private static void Discard(UnityEngine.Object target)
+        {
+            if (Application.isPlaying)
+            {
+                Destroy(target);
+            }
+            else
+            {
+                DestroyImmediate(target);
+            }
+        }
+
         // Fades every shape to exactly zero across the edge strip
         public float EdgeFade(float x, float z)
         {

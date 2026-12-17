@@ -18,7 +18,7 @@ namespace Hedgewitch.Audio
         [Tooltip("Also played when the enemy is swallowed by the vacuum.")]
         [SerializeField] private SoundEvent death;
 
-        [Tooltip("Played where the enemy's shot lands, such as the Clerk's acid glob hitting the floor or the player. Leave empty for enemies that don't shoot.")]
+        [Tooltip("Played where the enemy's attack hits the ground, such as the Clerk's acid glob landing or the Bruiser's slam. Leave empty for enemies without one.")]
         [OptionalSlot] [SerializeField] private SoundEvent impact;
 
         public SoundEvent Footsteps => footsteps;

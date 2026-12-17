@@ -1,4 +1,4 @@
-// Play mode tests for the bruiser chasing on the navmesh telegraphing and hitting the player
+// Play mode tests for the bruiser chasing telegraphing and hitting the player, shrugging off stun locks and slamming through hits
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
@@ -179,6 +179,99 @@ namespace Hedgewitch.Combat.Tests
 
             yield return new WaitForSeconds(1f);
             Assert.AreEqual(BruiserAgent.State.Wander, bruiser.CurrentState);
+        }
+
+        private static void ReadySlam(BruiserAgent bruiser)
+        {
+            typeof(BruiserAgent).GetField("nextSlamTime", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(bruiser, 0f);
+        }
+
+        private static void Hit(BruiserAgent bruiser, float stagger, float knockback)
+        {
+            bruiser.GetComponent<Health>().ApplyDamage(new DamageInfo
+            {
+                Amount = 1f,
+                Point = bruiser.transform.position,
+                Direction = Vector3.back,
+                Knockback = knockback,
+                Stagger = stagger,
+                Tags = DamageTags.Melee
+            });
+        }
+
+        [UnityTest]
+        public IEnumerator CannotBeStunLockedByRepeatedHits()
+        {
+            BuildArena(false);
+            BruiserAgent bruiser = SpawnBruiser(new Vector3(0f, 1.1f, 0f));
+            HitReaction reaction = bruiser.GetComponent<HitReaction>();
+            yield return null;
+
+            Hit(bruiser, 0.3f, 0f);
+            Assert.IsTrue(reaction.IsStaggered, "the first hit should still stagger him");
+            yield return WaitUntil(() => !reaction.IsStaggered, 2f);
+
+            Hit(bruiser, 0.3f, 0f);
+            Assert.IsFalse(reaction.IsStaggered, "straight after a stagger he should shrug the next one off");
+            Assert.IsTrue(bruiser.enabled, "his brain should keep running");
+
+            yield return new WaitForSeconds(reaction.StaggerImmunity + 0.1f);
+            Hit(bruiser, 0.3f, 0f);
+            Assert.IsTrue(reaction.IsStaggered, "once the window passes he can be staggered again");
+        }
+
+        [UnityTest]
+        public IEnumerator HeavySlamCannotBeInterruptedAndHitsHard()
+        {
+            BuildArena(false);
+            Health player = SpawnPlayer(new Vector3(0f, 1f, 3.2f));
+            BruiserAgent bruiser = SpawnBruiser(new Vector3(0f, 1.1f, 0f));
+            ReadySlam(bruiser);
+            HitReaction reaction = bruiser.GetComponent<HitReaction>();
+            Rigidbody body = bruiser.GetComponent<Rigidbody>();
+
+            yield return WaitUntil(() => bruiser.CurrentState == BruiserAgent.State.SlamWindUp, 3f);
+            Assert.AreEqual(BruiserAgent.State.SlamWindUp, bruiser.CurrentState, "close by with the slam ready he should wind it up");
+            Assert.IsNotNull(GameObject.Find("Slam Warning"), "the slam should be telegraphed on the ground");
+
+            float health = player.Current;
+            float start = Time.time;
+            while (bruiser.CurrentState == BruiserAgent.State.SlamWindUp && Time.time - start < 3f)
+            {
+                Hit(bruiser, 1f, 20f);
+                Assert.IsFalse(reaction.IsStaggered, "hits should not stagger him mid slam");
+                Assert.IsTrue(bruiser.enabled, "hits should not switch his brain off mid slam");
+                Assert.Less(new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z).magnitude, 1f, "hits should not shove him mid slam");
+                yield return new WaitForSeconds(0.1f);
+            }
+
+            yield return WaitUntil(() => player.Current < health, 1f);
+            Assert.AreEqual(health - bruiser.SlamDamage, player.Current, 0.01f, "standing in the circle takes the full slam");
+            Assert.IsNull(GameObject.Find("Slam Warning"), "the warning goes once the slam lands");
+        }
+
+        [UnityTest]
+        public IEnumerator HeavySlamCanBeDodgedOnceItsSpotLocks()
+        {
+            BuildArena(false);
+            Health player = SpawnPlayer(new Vector3(0f, 1f, 3.2f));
+            BruiserAgent bruiser = SpawnBruiser(new Vector3(0f, 1.1f, 0f));
+            ReadySlam(bruiser);
+
+            yield return WaitUntil(() => bruiser.CurrentState == BruiserAgent.State.SlamWindUp, 3f);
+            yield return new WaitForSeconds(bruiser.SlamAimTime + 0.1f);
+            Vector3 locked = bruiser.SlamPoint;
+
+            // Steps sideways out of the circle after the spot has stopped following
+            Rigidbody body = player.GetComponent<Rigidbody>();
+            body.position = new Vector3(bruiser.SlamRadius + 3f, 1f, 3.2f);
+            player.transform.position = body.position;
+            yield return new WaitForFixedUpdate();
+
+            Assert.AreEqual(locked, bruiser.SlamPoint, "the spot should stay locked for the rest of the wind up");
+            yield return WaitUntil(() => bruiser.CurrentState == BruiserAgent.State.Recover, 2f);
+            Assert.AreEqual(BruiserAgent.State.Recover, bruiser.CurrentState, "the slam should land and leave him winded");
+            Assert.AreEqual(player.Max, player.Current, "a dodge out of the circle takes no damage");
         }
     }
 }

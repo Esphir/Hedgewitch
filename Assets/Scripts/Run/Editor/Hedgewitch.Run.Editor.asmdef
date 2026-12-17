@@ -3,7 +3,8 @@
     "rootNamespace": "Hedgewitch.Run.EditorTools",
     "references": [
         "Hedgewitch.Run",
-        "Hedgewitch.Moors"
+        "Hedgewitch.Moors",
+        "Hedgewitch.Combat"
     ],
     "includePlatforms": [
         "Editor"

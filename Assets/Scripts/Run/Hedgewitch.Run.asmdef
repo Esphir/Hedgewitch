@@ -3,7 +3,8 @@
     "rootNamespace": "Hedgewitch.Run",
     "references": [
         "Hedgewitch.Combat",
-        "Hedgewitch.Moors"
+        "Hedgewitch.Moors",
+        "Hedgewitch.Vacuum"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

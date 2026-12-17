@@ -21,6 +21,7 @@ namespace Hedgewitch.Audio.Hooks
         private BasicEnemyAgent agent;
         private GroundEnemyAgent ground;
         private ClerkAgent clerk;
+        private BruiserAgent bruiser;
         private bool dead;
 
         public EnemySfxProfile Profile => profile;
@@ -37,6 +38,12 @@ namespace Hedgewitch.Audio.Hooks
             {
                 clerk.GlobBurst += HandleGlobBurst;
             }
+
+            bruiser = GetComponent<BruiserAgent>();
+            if (bruiser != null)
+            {
+                bruiser.Slammed += HandleSlam;
+            }
         }
 
         private void OnDestroy()
@@ -44,6 +51,11 @@ namespace Hedgewitch.Audio.Hooks
             if (clerk != null)
             {
                 clerk.GlobBurst -= HandleGlobBurst;
+            }
+
+            if (bruiser != null)
+            {
+                bruiser.Slammed -= HandleSlam;
             }
         }
 
@@ -140,6 +152,12 @@ namespace Hedgewitch.Audio.Hooks
 
         // Heard where the glob lands rather than where the Clerk stands
         private void HandleGlobBurst(ClerkAgent spitter, Vector3 point, AcidPuddle puddle)
+        {
+            AudioManager.Play(profile != null ? profile.Impact : null, point);
+        }
+
+        // Heard where the slam hits the ground
+        private void HandleSlam(BruiserAgent slammer, Vector3 point)
         {
             AudioManager.Play(profile != null ? profile.Impact : null, point);
         }
