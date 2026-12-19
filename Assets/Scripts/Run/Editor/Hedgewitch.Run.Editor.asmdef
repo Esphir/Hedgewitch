@@ -4,7 +4,9 @@
     "references": [
         "Hedgewitch.Run",
         "Hedgewitch.Moors",
-        "Hedgewitch.Combat"
+        "Hedgewitch.Combat",
+        "Unity.ProBuilder",
+        "Unity.AI.Navigation"
     ],
     "includePlatforms": [
         "Editor"

@@ -61,7 +61,20 @@ namespace Hedgewitch.Combat
 
         public event Action<GroundEnemyAgent, IDamageable> AttackLanded;
 
+        private float groundScale = 1f;
+        private float groundScaleUntil = -1f;
+
         public Transform Target => target;
+
+        // Share of its speed the ground lets it keep right now, such as wading through bog
+        public float GroundScale => Time.time < groundScaleUntil ? groundScale : 1f;
+
+        // Slows the enemy for a moment, renewed every step it stays on the rough ground
+        public void HoldGroundScale(float scale, float seconds)
+        {
+            groundScale = Mathf.Clamp01(scale);
+            groundScaleUntil = Time.time + seconds;
+        }
 
         public bool IsProvoked => Time.time < provokedUntil;
 
@@ -306,7 +319,7 @@ namespace Hedgewitch.Combat
             direction = SlideAlongObstacle(direction);
             Vector3 velocity = body.linearVelocity;
             Vector3 planar = new Vector3(velocity.x, 0f, velocity.z);
-            Vector3 desired = direction.sqrMagnitude > 1e-4f ? direction.normalized * speed : Vector3.zero;
+            Vector3 desired = direction.sqrMagnitude > 1e-4f ? direction.normalized * (speed * GroundScale) : Vector3.zero;
             body.AddForce((desired - planar) * acceleration, ForceMode.Acceleration);
 
             if (face && desired.sqrMagnitude > 0.01f)

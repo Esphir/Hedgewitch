@@ -59,6 +59,8 @@ namespace Hedgewitch.Vacuum.Demo
         private float heldFacingTimer;
         private float heldMoveScale = 1f;
         private float heldMoveScaleTimer;
+        private float groundScale = 1f;
+        private float groundScaleTimer;
         private Vector3 lungeVelocity;
         private float lungeTimer;
         private Vector3 dashVelocity;
@@ -97,6 +99,20 @@ namespace Hedgewitch.Vacuum.Demo
             heldMoveScale = Mathf.Clamp01(scale);
             heldMoveScaleTimer = seconds;
         }
+
+        // Slows walking on rough ground such as bog, kept apart from weapon slows so both apply
+        public void HoldGroundScale(float scale, float seconds)
+        {
+            if (seconds <= 0f)
+            {
+                return;
+            }
+
+            groundScale = Mathf.Clamp01(scale);
+            groundScaleTimer = Mathf.Max(groundScaleTimer, seconds);
+        }
+
+        public float GroundScale => groundScaleTimer > 0f ? groundScale : 1f;
 
         // Extra velocity on top of walking for swings or recoil
         public void Lunge(Vector3 velocity, float seconds)
@@ -219,6 +235,7 @@ namespace Hedgewitch.Vacuum.Demo
 
             heldFacingTimer = Mathf.Max(0f, heldFacingTimer - deltaTime);
             heldMoveScaleTimer = Mathf.Max(0f, heldMoveScaleTimer - deltaTime);
+            groundScaleTimer = Mathf.Max(0f, groundScaleTimer - deltaTime);
             lungeTimer = Mathf.Max(0f, lungeTimer - deltaTime);
         }
 
@@ -257,6 +274,7 @@ namespace Hedgewitch.Vacuum.Demo
         private void MoveBody(float deltaTime)
         {
             float speed = moveSpeed * (IsVacuuming ? vacuumingSpeedScale : 1f);
+            speed *= GroundScale;
             if (heldMoveScaleTimer > 0f)
             {
                 speed *= heldMoveScale;

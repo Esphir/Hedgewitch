@@ -69,8 +69,6 @@ namespace Hedgewitch.Combat.EditorTools
             }
 
             AudioStudioSetup.EnsureFolder(HazardPrefabFolder);
-            Material leaves = EnsureLitMaterial("ThornLeaves", new Color(0.16f, 0.27f, 0.13f), 0.1f);
-            Material spikes = EnsureLitMaterial("ThornSpikes", new Color(0.42f, 0.3f, 0.2f), 0.25f);
 
             GameObject root = new GameObject(prefabName);
             try
@@ -91,29 +89,7 @@ namespace Hedgewitch.Combat.EditorTools
                 avoid.center = new Vector3(0f, height * 0.5f, 0f);
                 avoid.area = NotWalkableArea;
 
-                float baseHeight = trigger ? 0.12f : height * 0.7f;
-                Part(PrimitiveType.Cube, "Bush", root.transform, new Vector3(0f, baseHeight * 0.5f, 0f),
-                    new Vector3(ThornTileSize * 0.96f, baseHeight, ThornTileSize * 0.96f), leaves);
-
-                Random.State saved = Random.state;
-                Random.InitState(prefabName.GetHashCode());
-                const int perSide = 4;
-                for (int x = 0; x < perSide; x++)
-                {
-                    for (int z = 0; z < perSide; z++)
-                    {
-                        Vector3 spot = new Vector3(
-                            ((x + 0.5f) / perSide - 0.5f) * ThornTileSize + Random.Range(-0.12f, 0.12f),
-                            baseHeight,
-                            ((z + 0.5f) / perSide - 0.5f) * ThornTileSize + Random.Range(-0.12f, 0.12f));
-                        GameObject spike = Part(PrimitiveType.Cube, "Spike", root.transform, spot,
-                            new Vector3(0.07f, height - baseHeight + 0.25f, 0.07f), spikes);
-                        spike.transform.localRotation = Quaternion.Euler(Random.Range(-25f, 25f), Random.Range(0f, 360f), Random.Range(-25f, 25f));
-                        spike.transform.localPosition += spike.transform.up * spike.transform.localScale.y * 0.5f;
-                    }
-                }
-
-                Random.state = saved;
+                AddBrambleLook(root.transform, prefabName, height, trigger);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally

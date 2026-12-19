@@ -140,7 +140,7 @@ namespace Hedgewitch.Combat
 
         private void FixedUpdate()
         {
-            if (passThroughEnemies && IsDashing)
+            if (IsDashing)
             {
                 GhostNearbyEnemies();
             }
@@ -168,8 +168,21 @@ namespace Hedgewitch.Combat
                 for (int i = 0; i < count; i++)
                 {
                     Collider other = nearby[i];
+                    if (ghosted.Contains(other))
+                    {
+                        continue;
+                    }
+
+                    // Deep water and drops let a dash carry her over
+                    if (other.GetComponent<DashGap>() != null)
+                    {
+                        SetGhost(other, true);
+                        ghosted.Add(other);
+                        continue;
+                    }
+
                     Rigidbody otherBody = other.attachedRigidbody;
-                    if (otherBody == null || otherBody == ownBody || otherBody.isKinematic || ghosted.Contains(other))
+                    if (!passThroughEnemies || otherBody == null || otherBody == ownBody || otherBody.isKinematic)
                     {
                         continue;
                     }
@@ -197,7 +210,18 @@ namespace Hedgewitch.Combat
                     continue;
                 }
 
-                if (IsDashing || Overlaps(other))
+                if (IsDashing)
+                {
+                    continue;
+                }
+
+                // A dash that ends over the gap puts her back on the nearest bank
+                DashGap gap = other.GetComponent<DashGap>();
+                if (gap != null && PushOutOf(other))
+                {
+                    gap.ReportFellShort(gameObject);
+                }
+                else if (Overlaps(other))
                 {
                     continue;
                 }
@@ -229,6 +253,47 @@ namespace Hedgewitch.Combat
                     Physics.IgnoreCollision(own, other, ignore);
                 }
             }
+        }
+
+        // Moves the witch sideways to the nearest edge of a gap and returns true if she was over it
+        private bool PushOutOf(Collider other)
+        {
+            if (!Overlaps(other))
+            {
+                return false;
+            }
+
+            float radius = 0f;
+            foreach (Collider own in ownColliders)
+            {
+                if (own != null && own.enabled)
+                {
+                    radius = Mathf.Max(radius, Mathf.Max(own.bounds.extents.x, own.bounds.extents.z));
+                }
+            }
+
+            Bounds gap = other.bounds;
+            Vector3 at = ownBody != null ? ownBody.position : transform.position;
+            float clear = radius + 0.05f;
+            float toWest = at.x - (gap.min.x - clear);
+            float toEast = (gap.max.x + clear) - at.x;
+            float toSouth = at.z - (gap.min.z - clear);
+            float toNorth = (gap.max.z + clear) - at.z;
+            float nearest = Mathf.Min(Mathf.Min(toWest, toEast), Mathf.Min(toSouth, toNorth));
+            Vector3 shift = nearest == toWest ? Vector3.left * toWest
+                : nearest == toEast ? Vector3.right * toEast
+                : nearest == toSouth ? Vector3.back * toSouth
+                : Vector3.forward * toNorth;
+
+            if (ownBody != null)
+            {
+                ownBody.position += shift;
+                ownBody.linearVelocity = new Vector3(0f, ownBody.linearVelocity.y, 0f);
+            }
+
+            transform.position += shift;
+            Physics.SyncTransforms();
+            return true;
         }
 
         private bool Overlaps(Collider other)
@@ -327,10 +392,7 @@ namespace Hedgewitch.Combat
                 inventory.InputSuspended = true;
             }
 
-            if (passThroughEnemies)
-            {
-                CollectOwnColliders();
-            }
+            CollectOwnColliders();
 
             health?.GrantInvulnerability(invulnerableTime);
             motor.Dash(Direction * move.Speed, move.duration);

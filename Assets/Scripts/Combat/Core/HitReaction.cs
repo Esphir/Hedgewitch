@@ -1,4 +1,4 @@
-// Knockback knock up flash and stagger when a body takes a hit
+// Knockback knock up flash and stagger when a body takes a hit, plus a wall slam when knocked into something solid
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -27,6 +27,22 @@ namespace Hedgewitch.Combat
         [Tooltip("Behaviours switched off while staggered, typically the AI brain, so it cannot steer out of a knockback.")]
         [SerializeField] private Behaviour[] disableWhileStaggered = new Behaviour[0];
 
+        [Header("Wall slam")]
+        [Tooltip("Knocked hard into a wall, stone or deep water's edge this body takes extra damage. The witch never does.")]
+        [SerializeField] private bool wallSlams = true;
+
+        [Min(0f)] [SerializeField] private float slamDamage = 10f;
+
+        [Tooltip("Slowest knockback in m/s that slams. Light sweeps only nudge.")]
+        [Min(0f)] [SerializeField] private float slamSpeed = 3f;
+
+        [Min(0f)] [SerializeField] private float slamStagger = 0.4f;
+
+        [Tooltip("Seconds after a knockback in which hitting something still counts as a slam.")]
+        [Min(0f)] [SerializeField] private float slamWindow = 0.6f;
+
+        [SerializeField] private string playerTag = "Player";
+
         [Header("Flash")]
         [SerializeField] private Color flashColor = new Color(1f, 0.95f, 0.85f, 1f);
 
@@ -42,6 +58,10 @@ namespace Hedgewitch.Combat
         private float staggerTimer;
         private float flashTimer;
         private float immuneUntil = -1f;
+        private float slamUntil = -1f;
+
+        // Hook for a slam sound or effect
+        public static event System.Action<HitReaction, Vector3> WallSlammed;
 
         public bool IsStaggered => staggerTimer > 0f;
 
@@ -194,6 +214,52 @@ namespace Hedgewitch.Combat
 
             body.linearVelocity = velocity;
             body.WakeUp();
+
+            if (wallSlams && info.Knockback * take >= slamSpeed)
+            {
+                slamUntil = Time.time + slamWindow;
+            }
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (Time.time > slamUntil || !wallSlams || CompareTag(playerTag))
+            {
+                return;
+            }
+
+            // Only fixed things count, floors and loose props do not
+            Rigidbody other = collision.rigidbody;
+            if (other != null && !other.isKinematic)
+            {
+                return;
+            }
+
+            ContactPoint contact = collision.GetContact(0);
+            if (Mathf.Abs(contact.normal.y) > 0.5f)
+            {
+                return;
+            }
+
+            Vector3 into = collision.relativeVelocity;
+            into.y = 0f;
+            if (into.magnitude < slamSpeed * 0.6f)
+            {
+                return;
+            }
+
+            slamUntil = -1f;
+            Vector3 away = contact.normal;
+            away.y = 0f;
+            health.ApplyDamage(new DamageInfo
+            {
+                Amount = slamDamage,
+                Point = contact.point,
+                Direction = away.sqrMagnitude > 1e-4f ? away.normalized : -transform.forward,
+                Stagger = slamStagger,
+                Source = collision.gameObject
+            });
+            WallSlammed?.Invoke(this, contact.point);
         }
 
         private void EndStagger()

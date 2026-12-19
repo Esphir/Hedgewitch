@@ -131,6 +131,11 @@ namespace Hedgewitch.Moors
         private readonly List<Slot> openSlots = new List<Slot>();
         private readonly List<Bank> openBanks = new List<Bank>();
         private readonly List<Mesh> trailMeshes = new List<Mesh>();
+        private readonly List<Vector3> roomPoints = new List<Vector3>();
+        private bool wrapsRoom;
+        private Vector3 roomCentre;
+        private Vector2 roomSize;
+        private float moorDepth = -1f;
         private Transform root;
         private Material veilMaterial;
         private Material puffMaterial;
@@ -145,9 +150,12 @@ namespace Hedgewitch.Moors
 
         public Color MistColor => mistColor;
 
-        public Vector3 Centre => generator != null ? generator.Centre : transform.position;
+        public Vector3 Centre => wrapsRoom ? roomCentre : generator != null ? generator.Centre : transform.position;
 
-        public Vector2 Extent => generator != null ? generator.Size : size;
+        public Vector2 Extent => wrapsRoom ? roomSize : generator != null ? generator.Size : size;
+
+        // True while the mist surrounds a handmade room instead of the generator's moor
+        public bool WrapsRoom => wrapsRoom;
 
         public event Action<MoorMistBorder> Rebuilt;
 
@@ -203,7 +211,37 @@ namespace Hedgewitch.Moors
 
         private void HandleGenerated(MoorGenerator moor)
         {
+            LeaveRoom();
             Rebuild();
+        }
+
+        // Surrounds a handmade room with mist of its own depth, with a path stretch centred on each point such as its doors
+        public void WrapRoom(Vector3 centre, Vector2 area, float mistDepth, IEnumerable<Vector3> pathPoints)
+        {
+            if (!wrapsRoom)
+            {
+                moorDepth = depth;
+            }
+
+            wrapsRoom = true;
+            roomCentre = centre;
+            roomSize = area;
+            depth = Mathf.Max(0.5f, mistDepth);
+            roomPoints.Clear();
+            roomPoints.AddRange(pathPoints);
+            Rebuild();
+        }
+
+        private void LeaveRoom()
+        {
+            if (!wrapsRoom)
+            {
+                return;
+            }
+
+            wrapsRoom = false;
+            depth = moorDepth;
+            roomPoints.Clear();
         }
 
         // Inside the moor and clear of the mist by the margin
@@ -419,7 +457,12 @@ namespace Hedgewitch.Moors
 
             foreach (Slot slot in slots)
             {
-                banks.Add(BuildBank(slot));
+                banks.Add(BuildBank(slot, !wrapsRoom));
+            }
+
+            if (wrapsRoom)
+            {
+                BuildDriftAlongEdges();
             }
 
             if (tintFogAndSky)
@@ -438,6 +481,12 @@ namespace Hedgewitch.Moors
 
         private void BuildSlots()
         {
+            if (wrapsRoom)
+            {
+                BuildRoomSlots();
+                return;
+            }
+
             Vector3 centre = Centre;
             Vector2 extent = Extent;
             float width = slotWidth;
@@ -469,6 +518,84 @@ namespace Hedgewitch.Moors
             }
 
             trailMeshes.Clear();
+        }
+
+        // One stretch per point on whichever edge it sits closest to, numbered in the order given
+        private void BuildRoomSlots()
+        {
+            Vector3 centre = Centre;
+            Vector2 half = Extent * 0.5f;
+            for (int i = 0; i < roomPoints.Count; i++)
+            {
+                Vector3 offset = roomPoints[i] - centre;
+                float toNorth = half.y - offset.z;
+                float toSouth = half.y + offset.z;
+                float toEast = half.x - offset.x;
+                float toWest = half.x + offset.x;
+                float nearest = Mathf.Min(Mathf.Min(toNorth, toSouth), Mathf.Min(toEast, toWest));
+                float alongX = Mathf.Clamp(offset.x, -half.x, half.x);
+                float alongZ = Mathf.Clamp(offset.z, -half.y, half.y);
+                if (Mathf.Approximately(nearest, toNorth))
+                {
+                    slots.Add(new Slot(Side.North, i, centre + new Vector3(alongX, 0f, half.y), Vector3.back, slotWidth));
+                }
+                else if (Mathf.Approximately(nearest, toSouth))
+                {
+                    slots.Add(new Slot(Side.South, i, centre + new Vector3(alongX, 0f, -half.y), Vector3.forward, slotWidth));
+                }
+                else if (Mathf.Approximately(nearest, toEast))
+                {
+                    slots.Add(new Slot(Side.East, i, centre + new Vector3(half.x, 0f, alongZ), Vector3.left, slotWidth));
+                }
+                else
+                {
+                    slots.Add(new Slot(Side.West, i, centre + new Vector3(-half.x, 0f, alongZ), Vector3.right, slotWidth));
+                }
+            }
+        }
+
+        // Drifting puffs all along a room's edges since its stretches only sit at the doors
+        private void BuildDriftAlongEdges()
+        {
+            Vector3 centre = Centre;
+            Vector2 half = Extent * 0.5f;
+            foreach (Side side in new[] { Side.North, Side.East, Side.South, Side.West })
+            {
+                bool acrossX = side == Side.North || side == Side.South;
+                float length = acrossX ? Extent.x : Extent.y;
+                int pieces = Mathf.Max(1, Mathf.RoundToInt(length / slotWidth));
+                for (int i = 0; i < pieces; i++)
+                {
+                    float along = -length * 0.5f + (i + 0.5f) * length / pieces;
+                    Vector3 edge;
+                    Vector3 inward;
+                    switch (side)
+                    {
+                        case Side.North:
+                            edge = new Vector3(along, 0f, half.y);
+                            inward = Vector3.back;
+                            break;
+                        case Side.South:
+                            edge = new Vector3(along, 0f, -half.y);
+                            inward = Vector3.forward;
+                            break;
+                        case Side.East:
+                            edge = new Vector3(half.x, 0f, along);
+                            inward = Vector3.left;
+                            break;
+                        default:
+                            edge = new Vector3(-half.x, 0f, along);
+                            inward = Vector3.right;
+                            break;
+                    }
+
+                    Transform host = new GameObject($"Mist Drift {side} {i}").transform;
+                    host.SetParent(root, false);
+                    host.SetPositionAndRotation(centre + edge, Quaternion.LookRotation(inward));
+                    float width = length / pieces;
+                    Puffs(host, new Vector3(0f, 0f, depth * 0.5f), new Vector3(width, height * 0.5f, depth), width * puffsPerMetre, mistColor);
+                }
+            }
         }
 
         private static void Discard(Object item)
@@ -509,7 +636,7 @@ namespace Hedgewitch.Moors
             renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        private Bank BuildBank(Slot slot)
+        private Bank BuildBank(Slot slot, bool widePuffs)
         {
             Transform host = new GameObject($"Mist {slot.Side} {slot.Index}").transform;
             Bank bank = new Bank { Slot = slot, Host = host };
@@ -517,7 +644,11 @@ namespace Hedgewitch.Moors
             host.position = slot.Centre;
             host.rotation = Quaternion.LookRotation(slot.Inward);
 
-            Puffs(host, new Vector3(0f, 0f, depth * 0.5f), new Vector3(slot.Width, height * 0.5f, depth), slot.Width * puffsPerMetre, mistColor);
+            if (widePuffs)
+            {
+                Puffs(host, new Vector3(0f, 0f, depth * 0.5f), new Vector3(slot.Width, height * 0.5f, depth), slot.Width * puffsPerMetre, mistColor);
+            }
+
             bank.PathMist = Puffs(host, new Vector3(0f, 0f, depth * 0.3f), new Vector3(pathWidth, height * 0.4f, depth * 0.6f), pathWidth * puffsPerMetre, mistColor);
 
             GameObject glowHost = new GameObject("Path Glow");

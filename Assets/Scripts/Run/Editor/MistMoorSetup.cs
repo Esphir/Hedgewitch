@@ -1,4 +1,4 @@
-// Keeps a copy of the open moor with mountains then turns MoorTest into a small flat misty moor at night with waves, safe to rerun
+// Keeps a copy of the open moor with mountains, turns MoorTest into a small flat misty moor at night with waves and copies it into a rooms scene, safe to rerun
 using System.Collections.Generic;
 using Hedgewitch.Moors;
 using UnityEditor;
@@ -13,6 +13,7 @@ namespace Hedgewitch.Run.EditorTools
     {
         private const string ScenePath = "Assets/Scenes/MoorTest.unity";
         private const string SavedOpenMoorPath = "Assets/Scenes/MoorOpenWorld.unity";
+        private const string RoomsScenePath = "Assets/Scenes/MoorRooms.unity";
         private const string DirectorName = "Wave Director";
         private const int Chunks = 2;
 
@@ -30,12 +31,17 @@ namespace Hedgewitch.Run.EditorTools
         public static void Apply()
         {
             SaveOpenMoor();
+            Configure(ScenePath, 0);
+        }
 
-            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        // Sets up a scene as the misty moor, with rooms from the given level or none when it is zero
+        private static void Configure(string scenePath, int roomsFrom)
+        {
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
             MoorGenerator generator = Object.FindAnyObjectByType<MoorGenerator>();
             if (generator == null)
             {
-                Debug.LogError($"[Mist Moor] {ScenePath} has no Moor Generator.");
+                Debug.LogError($"[Mist Moor] {scenePath} has no Moor Generator.");
                 return;
             }
 
@@ -49,6 +55,15 @@ namespace Hedgewitch.Run.EditorTools
             settings.FindProperty("flatGround").boolValue = true;
             settings.FindProperty("minExitDistance").intValue = 1;
             settings.ApplyModifiedPropertiesWithoutUndo();
+
+            // The moor bakes its own navmesh in play, a saved bake would force the scene into binary
+            Unity.AI.Navigation.NavMeshSurface surface = generator.GetComponent<Unity.AI.Navigation.NavMeshSurface>();
+            if (surface != null && surface.navMeshData != null)
+            {
+                surface.RemoveData();
+                surface.navMeshData = null;
+                EditorUtility.SetDirty(surface);
+            }
 
             MoorMistBorder border = generator.GetComponent<MoorMistBorder>();
             if (border == null)
@@ -68,10 +83,24 @@ namespace Hedgewitch.Run.EditorTools
 
             director.EditorConfigure(generator, border, new List<WaveDirector.EnemyEntry>
             {
-                Entry("Clerk", "Assets/Prefabs/Enemies/Clerk.prefab", 2, 1, 1, 2f),
-                Entry("Wolf Pack", "Assets/Prefabs/Enemies/Wolfman.prefab", 3, 1, 3, 1f),
-                Entry("Bruiser", "Assets/Prefabs/Enemies/Bruiser.prefab", 4, 2, 1, 1f)
+                Entry("Clerk", "Assets/Prefabs/Enemies/Clerk.prefab", 2, 1, 1, 2f, MoorRoom.SpawnKind.Ranged),
+                Entry("Wolf Pack", "Assets/Prefabs/Enemies/Wolfman.prefab", 3, 1, 3, 1f, MoorRoom.SpawnKind.Swarm),
+                Entry("Bruiser", "Assets/Prefabs/Enemies/Bruiser.prefab", 4, 2, 1, 1f, MoorRoom.SpawnKind.Heavy)
             });
+
+            if (roomsFrom > 0)
+            {
+                MoorRoomBuilder.BuildAll();
+                director.EditorSetRooms(new List<MoorRoom>
+                {
+                    AssetDatabase.LoadAssetAtPath<MoorRoom>(MoorRoomBuilder.BogCrossroadsPath),
+                    AssetDatabase.LoadAssetAtPath<MoorRoom>(MoorRoomBuilder.GorseRocksPath),
+                    AssetDatabase.LoadAssetAtPath<MoorRoom>(MoorRoomBuilder.DeepChannelPath)
+                }, roomsFrom);
+
+                // Busier fights like Hades, more enemies trickling in close by soon after she arrives
+                director.EditorSetPressure(3f, 2f, 8, 3, 2, 5, 5f, 10f, 12f);
+            }
 
             RemoveBasicFromTestSpawner();
             EditorUtility.SetDirty(generator);
@@ -79,7 +108,32 @@ namespace Hedgewitch.Run.EditorTools
             EditorUtility.SetDirty(director);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log($"[Mist Moor] {ScenePath} is now a {Chunks}x{Chunks} misty moor.");
+            Debug.Log($"[Mist Moor] {scenePath} is now a {Chunks}x{Chunks} misty moor.");
+        }
+
+        // A copy of the misty moor whose run starts straight in the designer's rooms, MoorTest itself is left alone
+        [MenuItem("Tools/Hedgewitch/Build Moor Rooms Scene", false, 11)]
+        public static void ApplyRoomsScene()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            // Written over in place so the scene keeps its id and build settings entry
+            Scene source = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            EditorSceneManager.SaveScene(source, RoomsScenePath, true);
+            AssetDatabase.ImportAsset(RoomsScenePath);
+            Configure(RoomsScenePath, 1);
+
+            List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            if (!scenes.Exists(entry => entry.path == RoomsScenePath))
+            {
+                scenes.Add(new EditorBuildSettingsScene(RoomsScenePath, true));
+                EditorBuildSettings.scenes = scenes.ToArray();
+            }
+
+            Debug.Log($"[Mist Moor] {RoomsScenePath} starts the run in the designer's rooms.");
         }
 
         // Dim blue moonlight, dark ambient light and dark mist so lanterns and glows stand out
@@ -148,7 +202,7 @@ namespace Hedgewitch.Run.EditorTools
             }
         }
 
-        private static WaveDirector.EnemyEntry Entry(string name, string path, int cost, int fromMoor, int group, float weight)
+        private static WaveDirector.EnemyEntry Entry(string name, string path, int cost, int fromMoor, int group, float weight, MoorRoom.SpawnKind spawnAt)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (prefab == null)
@@ -156,7 +210,7 @@ namespace Hedgewitch.Run.EditorTools
                 Debug.LogWarning($"[Mist Moor] {path} is missing.");
             }
 
-            return new WaveDirector.EnemyEntry { name = name, prefab = prefab, cost = cost, fromMoor = fromMoor, groupSize = group, weight = weight };
+            return new WaveDirector.EnemyEntry { name = name, prefab = prefab, cost = cost, fromMoor = fromMoor, groupSize = group, weight = weight, spawnAt = spawnAt };
         }
     }
 }

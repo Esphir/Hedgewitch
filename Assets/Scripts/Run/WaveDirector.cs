@@ -47,6 +47,9 @@ namespace Hedgewitch.Run
 
             [Tooltip("How often this one is picked compared to the others.")]
             [Min(0f)] public float weight = 1f;
+
+            [Tooltip("Which spawn markers it comes from in a handmade room.")]
+            public MoorRoom.SpawnKind spawnAt = MoorRoom.SpawnKind.Any;
         }
 
         [Serializable]
@@ -73,6 +76,16 @@ namespace Hedgewitch.Run
 
         [Tooltip("The fight starts once the witch walks this far from where she arrived.")]
         [Min(0f)] [SerializeField] private float startDistance = 14f;
+
+        [Tooltip("Seconds after she arrives when the fight starts even if she stands still. 0 waits for her to walk in.")]
+        [Min(0f)] [SerializeField] private float startAfter = 2.5f;
+
+        [Header("Rooms")]
+        [Tooltip("Handmade rooms used instead of a generated moor from the level below on.")]
+        [SerializeField] private List<MoorRoom> rooms = new List<MoorRoom>();
+
+        [Tooltip("First level of a run that is a handmade room. The first is the moor with the house.")]
+        [Min(1)] [SerializeField] private int roomsFrom = 2;
 
         [Header("Enemies")]
         [SerializeField] private List<EnemyEntry> enemies = new List<EnemyEntry>();
@@ -101,12 +114,30 @@ namespace Hedgewitch.Run
         [Tooltip("Seconds between a wave thinning out and the next one arriving.")]
         [Min(0f)] [SerializeField] private float waveGap = 1.5f;
 
+        [Tooltip("Most enemies up at once on the first moor. A wave's groups trickle in as others fall.")]
+        [Min(1)] [SerializeField] private int maxAlive = 6;
+
+        [Tooltip("Extra enemies allowed up at once for each moor already cleared.")]
+        [Min(0f)] [SerializeField] private float maxAlivePerMoor = 0.5f;
+
+        [Tooltip("Hard limit on enemies up at once however deep the run goes.")]
+        [Min(1)] [SerializeField] private int maxAliveLimit = 9;
+
+        [Tooltip("Seconds between groups of the same wave arriving.")]
+        [Min(0f)] [SerializeField] private float trickleGap = 0.35f;
+
         [Header("Spawning")]
         [Tooltip("Closest an enemy can appear to the witch, in metres.")]
         [Min(1f)] [SerializeField] private float spawnMinDistance = 9f;
 
         [Tooltip("Furthest an enemy can appear from the witch, in metres.")]
         [Min(1f)] [SerializeField] private float spawnMaxDistance = 15f;
+
+        [Tooltip("In a room, markers closer than this to the witch are only used when there is nowhere else.")]
+        [Min(0f)] [SerializeField] private float roomSpawnClearance = 6f;
+
+        [Tooltip("In a room, markers further than this from the witch are used only when nothing nearer is free, so fights stay on screen.")]
+        [Min(1f)] [SerializeField] private float roomSpawnReach = 12f;
 
         [Tooltip("Metres a group scatters around its spawn point.")]
         [Min(0f)] [SerializeField] private float groupSpread = 2.5f;
@@ -148,11 +179,19 @@ namespace Hedgewitch.Run
         private int waveSize;
         private int spawning;
         private float nextWaveTime = -1f;
+        private float arrivedAt;
+        private int incoming;
+        private float nextFeedTime;
+        private readonly List<EnemyEntry> pending = new List<EnemyEntry>();
         private Vector3 lastDeath;
         private RewardOrb orb;
         private GUIStyle statusStyle;
         private float mistCover;
         private Texture2D mistTexture;
+        private MoorRoom room;
+        private MoorRoom lastRoom;
+        private readonly List<Transform> markers = new List<Transform>();
+        private readonly HashSet<Transform> usedMarkers = new HashSet<Transform>();
 
         public Phase CurrentPhase { get; private set; } = Phase.Waiting;
 
@@ -162,7 +201,11 @@ namespace Hedgewitch.Run
 
         public int AliveCount => alive.Count;
 
-        public bool IsSpawning => spawning > 0;
+        // True while groups of the current wave are on their way or still waiting their turn
+        public bool IsSpawning => spawning > 0 || pending.Count > 0;
+
+        // Most enemies allowed up at once on this moor
+        public int MaxAlive => Mathf.Min(maxAliveLimit, maxAlive + Mathf.FloorToInt(maxAlivePerMoor * (Mathf.Max(1, MoorRun.MoorNumber) - 1)));
 
         public RewardOrb Reward => orb;
 
@@ -172,6 +215,9 @@ namespace Hedgewitch.Run
         public float MistCover => mistCover;
 
         public IReadOnlyList<RewardKind> Rewards => rewards;
+
+        // The handmade room the witch is in, or null on a generated moor
+        public MoorRoom CurrentRoom => room;
 
         public event Action<WaveDirector, int> WaveStarted;
         public event Action<WaveDirector> Cleared;
@@ -192,6 +238,12 @@ namespace Hedgewitch.Run
             enemies = enemyList;
         }
 
+        public void EditorSetRooms(List<MoorRoom> roomList, int fromLevel)
+        {
+            rooms = roomList;
+            roomsFrom = fromLevel;
+        }
+
         public void EditorSetTiming(float start, float warning, float gap, int waves, int budget)
         {
             startDistance = start;
@@ -201,6 +253,21 @@ namespace Hedgewitch.Run
             baseBudget = budget;
             mistIn = 0.1f;
             mistOut = 0.1f;
+            startAfter = 0f;
+        }
+
+        public void EditorSetPressure(float walkIn, float startSeconds, int budget, int perMoor, int perWave, int alive, float spawnNear, float spawnFar, float roomReach)
+        {
+            startDistance = walkIn;
+            startAfter = startSeconds;
+            baseBudget = budget;
+            budgetPerMoor = perMoor;
+            budgetPerWave = perWave;
+            maxAlive = alive;
+            spawnMinDistance = spawnNear;
+            spawnMaxDistance = spawnFar;
+            roomSpawnClearance = spawnNear;
+            roomSpawnReach = roomReach;
         }
 #endif
 
@@ -221,9 +288,17 @@ namespace Hedgewitch.Run
             GameObject found = GameObject.FindGameObjectWithTag(playerTag);
             player = found != null ? found.transform : null;
             arrival = player != null ? player.position : transform.position;
+            arrivedAt = Time.time;
             waveCount = WavesFor(MoorRun.MoorNumber);
             MoorMistBorder.Side? start = null;
-            if (border != null)
+            if (border != null && UsesRoom(MoorRun.MoorNumber))
+            {
+                // The run begins inside a room, walking in from the south
+                float standHeight = player != null ? player.position.y - Ground(player.position).y : 1f;
+                start = MoorMistBorder.Side.South;
+                arrival = EnterRoom(start.Value, standHeight);
+            }
+            else if (border != null)
             {
                 border.EnsureBuilt();
                 start = border.Slots.Count > 0 ? border.Nearest(arrival).Side : (MoorMistBorder.Side?)null;
@@ -232,12 +307,30 @@ namespace Hedgewitch.Run
             PlacePaths(start);
         }
 
+        // Builds a room facing the side she comes in from and puts her at its entry
+        private Vector3 EnterRoom(MoorMistBorder.Side arriveSide, float standHeight)
+        {
+            BuildRoom(arriveSide);
+            Vector3 spot = Ground(room.Entry.position) + Vector3.up * standHeight;
+            Quaternion facing = FlatFacing(room.Start != null ? room.Start.forward : room.Entry.forward);
+            PlacePlayer(spot, facing);
+            if (room.Start != null && generator != null && generator.PlayerStartMarker != null)
+            {
+                // Falls bring her back to the room's start rather than the misty edge
+                generator.PlayerStartMarker.SetPositionAndRotation(Ground(room.Start.position) + Vector3.up * standHeight, facing);
+            }
+
+            return spot;
+        }
+
         private void Update()
         {
             switch (CurrentPhase)
             {
                 case Phase.Waiting:
-                    if (player != null && FlatDistance(player.position, arrival) >= startDistance)
+                    bool walkedIn = player != null && FlatDistance(player.position, arrival) >= (room != null ? room.StartDistance : startDistance);
+                    bool waitedLongEnough = startAfter > 0f && Time.time - arrivedAt >= startAfter;
+                    if (walkedIn || (player != null && waitedLongEnough))
                     {
                         CurrentPhase = Phase.Fighting;
                         StartWave();
@@ -253,6 +346,12 @@ namespace Hedgewitch.Run
         private void TickFight()
         {
             Prune();
+            if (pending.Count > 0)
+            {
+                FeedWave();
+                return;
+            }
+
             if (spawning > 0)
             {
                 return;
@@ -305,6 +404,8 @@ namespace Hedgewitch.Run
         {
             wave++;
             waveSize = 0;
+            usedMarkers.Clear();
+            pending.Clear();
             int budget = BudgetFor(MoorRun.MoorNumber, wave);
             while (budget > 0)
             {
@@ -316,10 +417,32 @@ namespace Hedgewitch.Run
 
                 budget -= pick.cost;
                 waveSize += pick.groupSize;
-                StartCoroutine(SpawnGroup(pick, SpawnPoint()));
+                pending.Add(pick);
             }
 
+            // The toughest come first so the wave's threat is on screen straight away
+            pending.Sort((a, b) => b.cost.CompareTo(a.cost));
+            nextFeedTime = Time.time;
+            FeedWave();
             WaveStarted?.Invoke(this, wave);
+        }
+
+        // Sends the wave's next group in once there is room under the cap, a few at a time like reinforcements
+        private void FeedWave()
+        {
+            while (pending.Count > 0 && Time.time >= nextFeedTime)
+            {
+                EnemyEntry next = pending[0];
+                int up = alive.Count + incoming;
+                if (up > 0 && up + next.groupSize > MaxAlive)
+                {
+                    return;
+                }
+
+                pending.RemoveAt(0);
+                StartCoroutine(SpawnGroup(next, room != null ? RoomSpawnPoint(next) : SpawnPoint()));
+                nextFeedTime = Time.time + trickleGap;
+            }
         }
 
         private EnemyEntry Pick(int budget)
@@ -383,9 +506,64 @@ namespace Hedgewitch.Run
             return NavMesh.SamplePosition(centre, out NavMeshHit near, spawnMaxDistance, NavMesh.AllAreas) ? near.position : centre;
         }
 
+        // A marker of the enemy's kind away from the witch, each used once a wave while there are enough
+        private Vector3 RoomSpawnPoint(EnemyEntry entry)
+        {
+            room.SpawnPoints(entry.spawnAt, markers);
+            if (markers.Count == 0)
+            {
+                return SpawnPoint();
+            }
+
+            Vector3 witch = player != null ? player.position : room.transform.position;
+            List<Transform> best = new List<Transform>();
+
+            // Free markers on screen but not on top of her first
+            foreach (Transform marker in markers)
+            {
+                float distance = FlatDistance(marker.position, witch);
+                if (!usedMarkers.Contains(marker) && distance >= roomSpawnClearance && distance <= roomSpawnReach)
+                {
+                    best.Add(marker);
+                }
+            }
+
+            if (best.Count == 0)
+            {
+                foreach (Transform marker in markers)
+                {
+                    if (!usedMarkers.Contains(marker) && FlatDistance(marker.position, witch) >= roomSpawnClearance)
+                    {
+                        best.Add(marker);
+                    }
+                }
+            }
+
+            if (best.Count == 0)
+            {
+                foreach (Transform marker in markers)
+                {
+                    if (!usedMarkers.Contains(marker))
+                    {
+                        best.Add(marker);
+                    }
+                }
+            }
+
+            if (best.Count == 0)
+            {
+                best.AddRange(markers);
+            }
+
+            Transform picked = best[Random.Range(0, best.Count)];
+            usedMarkers.Add(picked);
+            return NavMesh.SamplePosition(picked.position, out NavMeshHit hit, 3f, NavMesh.AllAreas) ? hit.position : picked.position;
+        }
+
         private IEnumerator SpawnGroup(EnemyEntry entry, Vector3 point)
         {
             spawning++;
+            incoming += entry.groupSize;
             List<Vector3> spots = new List<Vector3>();
             List<GameObject> marks = new List<GameObject>();
             for (int i = 0; i < entry.groupSize; i++)
@@ -419,6 +597,7 @@ namespace Hedgewitch.Run
                 SpawnOne(entry, spot);
             }
 
+            incoming -= entry.groupSize;
             spawning--;
         }
 
@@ -459,7 +638,8 @@ namespace Hedgewitch.Run
                 ? MoorRun.PendingReward
                 : Random.Range(0, Mathf.Max(1, rewards.Count));
             RewardKind reward = rewards.Count > 0 ? rewards[kind] : new RewardKind();
-            orb = RewardOrb.Create(Ground(lastDeath), kind, reward.name, reward.color);
+            Vector3 rewardAt = room != null && room.Reward != null ? room.Reward.position : lastDeath;
+            orb = RewardOrb.Create(Ground(rewardAt), kind, reward.name, reward.color);
             orb.Collected += HandleRewardCollected;
             Cleared?.Invoke(this);
         }
@@ -493,7 +673,7 @@ namespace Hedgewitch.Run
                 return;
             }
 
-            List<MoorMistBorder.Slot> picked = PickPathSlots(cameFrom);
+            List<MoorMistBorder.Slot> picked = room != null ? RoomExitSlots() : PickPathSlots(cameFrom);
 
             // Shuffled rounds of every reward so paths only repeat one when there are more paths than rewards
             List<int> kinds = new List<int>();
@@ -518,6 +698,21 @@ namespace Hedgewitch.Run
                 path.Chosen += HandlePathChosen;
                 paths.Add(path);
             }
+        }
+
+        // A room's own doors, given to the border after its entry
+        private List<MoorMistBorder.Slot> RoomExitSlots()
+        {
+            List<MoorMistBorder.Slot> doors = new List<MoorMistBorder.Slot>();
+            foreach (MoorMistBorder.Slot slot in border.Slots)
+            {
+                if (slot.Index >= 1)
+                {
+                    doors.Add(slot);
+                }
+            }
+
+            return doors;
         }
 
         // Neighbouring stretches round the middle of the far side, spilling onto the sides next to it only if it runs short
@@ -595,30 +790,132 @@ namespace Hedgewitch.Run
 
             MoorRun.Advance(kind);
             border.ClosePaths();
+            MoorMistBorder.Side arriveSide = MoorMistBorder.OppositeSide(leaving.Side);
             MoorMistBorder.Slot arriveAt = border.Opposite(leaving);
             float standHeight = player != null ? player.position.y - Ground(player.position).y : 1f;
-            if (generator != null)
+            Vector3 spot;
+            MoorMistBorder.Side cameFrom;
+            if (UsesRoom(MoorRun.MoorNumber))
             {
-                generator.Generate();
+                spot = EnterRoom(arriveSide, standHeight);
+                cameFrom = arriveSide;
             }
+            else
+            {
+                ClearRoom();
+                if (generator != null)
+                {
+                    generator.Generate();
+                }
 
-            // The border builds again with the new moor so its slots are fresh
-            MoorMistBorder.Slot fresh = border.Nearest(arriveAt.Centre);
-            Vector3 spot = Ground(border.ArrivalPoint(fresh)) + Vector3.up * standHeight;
-            PlacePlayer(spot, Quaternion.LookRotation(fresh.Inward));
+                // The border builds again with the new moor so its slots are fresh
+                MoorMistBorder.Slot fresh = border.Nearest(arriveAt.Centre);
+                spot = Ground(border.ArrivalPoint(fresh)) + Vector3.up * standHeight;
+                cameFrom = fresh.Side;
+                PlacePlayer(spot, Quaternion.LookRotation(fresh.Inward));
+            }
 
             wave = 0;
             waveSize = 0;
             nextWaveTime = -1f;
             alive.Clear();
+            pending.Clear();
             orb = null;
             arrival = spot;
+            arrivedAt = Time.time;
             waveCount = WavesFor(MoorRun.MoorNumber);
             CurrentPhase = Phase.Waiting;
-            PlacePaths(fresh.Side);
+            PlacePaths(cameFrom);
             Arrived?.Invoke(this);
 
             yield return FadeMist(0f, mistOut);
+        }
+
+        private bool UsesRoom(int level)
+        {
+            if (level < roomsFrom)
+            {
+                return false;
+            }
+
+            foreach (MoorRoom candidate in rooms)
+            {
+                if (candidate != null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Swaps whatever level is standing for a fresh room turned so its entry faces the side the witch comes in from
+        private void BuildRoom(MoorMistBorder.Side arriveSide)
+        {
+            ClearRoom();
+            if (generator != null)
+            {
+                generator.Clear();
+            }
+
+            MoorRoom prefab = PickRoom();
+            int turns = MoorRoom.TurnsToFace(prefab.EntrySide, arriveSide);
+            Vector3 centre = generator != null ? generator.Centre : border.Centre;
+            room = Instantiate(prefab, centre, Quaternion.Euler(0f, 90f * turns, 0f));
+            room.name = prefab.name;
+            lastRoom = prefab;
+            Physics.SyncTransforms();
+            room.BakeNavMesh();
+
+            List<Vector3> doors = new List<Vector3> { room.Entry.position };
+            foreach (Transform exit in room.Exits)
+            {
+                if (exit != null)
+                {
+                    doors.Add(exit.position);
+                }
+            }
+
+            border.WrapRoom(room.transform.position, room.MistArea, room.MistDepth, doors);
+        }
+
+        // A different room from last time when there is a choice
+        private MoorRoom PickRoom()
+        {
+            List<MoorRoom> options = new List<MoorRoom>();
+            foreach (MoorRoom candidate in rooms)
+            {
+                if (candidate != null && (candidate != lastRoom || rooms.Count < 2))
+                {
+                    options.Add(candidate);
+                }
+            }
+
+            if (options.Count == 0)
+            {
+                options.Add(lastRoom);
+            }
+
+            return options[Random.Range(0, options.Count)];
+        }
+
+        private void ClearRoom()
+        {
+            if (room == null)
+            {
+                return;
+            }
+
+            // Switched off first so its floor and navmesh are gone before the next level is built this frame
+            room.gameObject.SetActive(false);
+            Destroy(room.gameObject);
+            room = null;
+        }
+
+        private static Quaternion FlatFacing(Vector3 forward)
+        {
+            forward.y = 0f;
+            return forward.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(forward.normalized) : Quaternion.identity;
         }
 
         private void PlacePlayer(Vector3 spot, Quaternion facing)
