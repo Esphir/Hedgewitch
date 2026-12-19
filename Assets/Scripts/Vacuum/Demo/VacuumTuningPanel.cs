@@ -51,7 +51,7 @@ namespace Hedgewitch.Vacuum.Demo
 
         private void OnGUI()
         {
-            if (vacuum == null)
+            if (vacuum == null || MenuOverlay.IsOpen)
             {
                 return;
             }

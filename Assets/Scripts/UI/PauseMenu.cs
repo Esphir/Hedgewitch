@@ -1,6 +1,7 @@
 // Basic pause menu that freezes the game and has a volume slider for each main mixer bus
 using System.Collections.Generic;
 using AudioStudio;
+using Hedgewitch.Vacuum;
 using Hedgewitch.Vacuum.Demo;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -101,6 +102,7 @@ namespace Hedgewitch.UI
             }
 
             IsPaused = paused;
+            MenuOverlay.IsOpen = paused;
             if (input != null)
             {
                 input.Blocked = paused;

@@ -1,4 +1,4 @@
-// Placeholder lantern and way through the mist to the next moor that shows its reward and opens once the moor is cleared
+// Placeholder lantern and way through the mist to the next moor, shown once the moor is cleared and opened once the reward is taken
 using System;
 using Hedgewitch.Moors;
 using UnityEngine;
@@ -11,6 +11,7 @@ namespace Hedgewitch.Run
         private const string PlayerTag = "Player";
 
         private MoorMistBorder border;
+        private GameObject lantern;
         private Renderer lamp;
         private Light glow;
         private Color color;
@@ -22,6 +23,10 @@ namespace Hedgewitch.Run
         public bool IsOpen { get; private set; }
 
         public bool IsClosed { get; private set; }
+
+        public bool IsShown => lantern != null && lantern.activeSelf;
+
+        public Vector3 LanternPosition => lantern != null ? lantern.transform.position : transform.position;
 
         public event Action<MistPath> Chosen;
 
@@ -42,10 +47,10 @@ namespace Hedgewitch.Run
             way.center = new Vector3(0f, 1.5f, border.Depth * 0.5f);
             way.size = new Vector3(pathWidth, 3f, border.Depth + 1f);
 
-            // Lantern at the inner edge of the mist so it can be seen from the moor
+            // Lantern a metre inside the mist so it stands off the fighting floor, hidden until the moor is cleared
             Transform lantern = new GameObject("Lantern").transform;
             lantern.SetParent(host.transform, false);
-            lantern.localPosition = new Vector3(pathWidth * 0.5f + 0.6f, 0f, border.Depth + 0.8f);
+            lantern.localPosition = new Vector3(pathWidth * 0.5f + 0.6f, 0f, Mathf.Max(0.5f, border.Depth - 1f));
             lantern.position = Ground(lantern.position);
             Material wood = RunVisuals.Solid(new Color(0.28f, 0.22f, 0.17f));
             RunVisuals.Block(PrimitiveType.Cylinder, "Post", lantern, Vector3.up * 1.1f, new Vector3(0.18f, 1.1f, 0.18f), wood, true);
@@ -57,7 +62,18 @@ namespace Hedgewitch.Run
             path.glow.range = 6f;
             path.glow.intensity = 2f;
             path.glow.enabled = false;
+            path.lantern = lantern.gameObject;
+            path.lantern.SetActive(false);
             return path;
+        }
+
+        // Lantern comes up out of the mist once the moor is cleared
+        public void Reveal()
+        {
+            if (lantern != null && !IsClosed)
+            {
+                lantern.SetActive(true);
+            }
         }
 
         public void Open()
@@ -67,6 +83,7 @@ namespace Hedgewitch.Run
                 return;
             }
 
+            Reveal();
             IsOpen = true;
             lamp.material.SetColor("_BaseColor", color);
             lamp.material.EnableKeyword("_EMISSION");

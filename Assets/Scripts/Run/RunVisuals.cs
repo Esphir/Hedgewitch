@@ -6,6 +6,10 @@ namespace Hedgewitch.Run
     public static class RunVisuals
     {
         private static Font font;
+        private static Material labelMaterial;
+
+        // Draws after the mist and everything else so a label is never lost in the fog
+        public const int LabelQueue = 4000;
 
         public static Material Solid(Color color, float glow = 0f)
         {
@@ -59,7 +63,16 @@ namespace Hedgewitch.Run
             if (font == null)
             {
                 font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                Font.textureRebuilt += KeepLabelTexture;
             }
+
+            if (labelMaterial == null)
+            {
+                labelMaterial = new Material(font.material) { name = "Run Label (Over Mist)", renderQueue = LabelQueue };
+                labelMaterial.SetFloat("unity_GUIZTestMode", (float)UnityEngine.Rendering.CompareFunction.Always);
+            }
+
+            labelMaterial.mainTexture = font.material.mainTexture;
 
             GameObject host = new GameObject("Label");
             host.transform.SetParent(parent, false);
@@ -72,9 +85,18 @@ namespace Hedgewitch.Run
             label.anchor = TextAnchor.MiddleCenter;
             label.alignment = TextAlignment.Center;
             label.color = color;
-            host.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            host.GetComponent<MeshRenderer>().sharedMaterial = labelMaterial;
             host.AddComponent<FaceCamera>();
             return label;
+        }
+
+        // The font's atlas is remade as new letters are needed so the label copy has to follow it
+        private static void KeepLabelTexture(Font rebuilt)
+        {
+            if (rebuilt == font && labelMaterial != null)
+            {
+                labelMaterial.mainTexture = font.material.mainTexture;
+            }
         }
 
         public static bool IsPlayer(Collider other, string playerTag)

@@ -1,5 +1,6 @@
 // Debug tracer that draws each musket shot and where the ball landed so misses can be read at a glance
 using System.Collections.Generic;
+using Hedgewitch.Vacuum;
 using UnityEngine;
 
 namespace Hedgewitch.Combat.Demo
@@ -230,7 +231,7 @@ namespace Hedgewitch.Combat.Demo
 
         private void OnGUI()
         {
-            if (!showLabels && !showLegend)
+            if ((!showLabels && !showLegend) || MenuOverlay.IsOpen)
             {
                 return;
             }

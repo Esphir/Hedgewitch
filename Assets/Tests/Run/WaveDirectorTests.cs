@@ -161,9 +161,13 @@ namespace Hedgewitch.Run.Tests
 
             Assert.AreEqual(WaveDirector.Phase.Waiting, director.CurrentPhase, "nothing happens until the witch walks out");
             Assert.That(director.Paths.Count, Is.InRange(2, 3));
+            MoorMistBorder mist = Object.FindAnyObjectByType<MoorMistBorder>();
             foreach (MistPath path in director.Paths)
             {
                 Assert.IsFalse(path.IsOpen, "paths stay shut while the moor is uncleared");
+                Assert.IsFalse(path.IsShown, "lanterns stay hidden during the fight");
+                float into = Vector3.Dot(path.LanternPosition - path.Slot.Centre, path.Slot.Inward);
+                Assert.Less(into, mist.Depth, "the lantern should stand in the mist, not on the fighting floor");
             }
 
             yield return MoveTo(player, new Vector3(4f, 1f, 0f));
@@ -184,6 +188,7 @@ namespace Hedgewitch.Run.Tests
             foreach (MistPath path in director.Paths)
             {
                 Assert.IsFalse(path.IsOpen, "paths wait for the reward to be taken");
+                Assert.IsTrue(path.IsShown, "lanterns show the choices once the moor is clear");
             }
 
             yield return MoveTo(player, director.Reward.transform.position + Vector3.up);
@@ -466,6 +471,36 @@ namespace Hedgewitch.Run.Tests
             a.y = 0f;
             b.y = 0f;
             return Vector3.Distance(a, b);
+        }
+
+        [UnityTest]
+        public IEnumerator Path_labels_draw_over_the_mist()
+        {
+            BuildArena();
+            SpawnPlayer(new Vector3(0f, 1f, 0f));
+            WaveDirector director = MakeDirector();
+            MoorMistBorder border = Object.FindAnyObjectByType<MoorMistBorder>();
+            yield return null;
+
+            int mistQueue = 0;
+            foreach (Renderer mist in border.GetComponentsInChildren<Renderer>(true))
+            {
+                foreach (Material material in mist.sharedMaterials)
+                {
+                    mistQueue = material != null ? Mathf.Max(mistQueue, material.renderQueue) : mistQueue;
+                }
+            }
+
+            Assert.Greater(director.Paths.Count, 0);
+            foreach (MistPath path in director.Paths)
+            {
+                TextMesh label = path.GetComponentInChildren<TextMesh>(true);
+                Assert.IsNotNull(label, "each path names its reward");
+                Material material = label.GetComponent<MeshRenderer>().sharedMaterial;
+                Assert.Greater(material.renderQueue, mistQueue, "labels should draw after the mist");
+                Assert.AreEqual((float)UnityEngine.Rendering.CompareFunction.Always, material.GetFloat("unity_GUIZTestMode"), "nothing in the scene should hide a label");
+                Assert.AreEqual(label.font.material.mainTexture, material.mainTexture, "the label still uses the font's letters");
+            }
         }
 
         [Test]

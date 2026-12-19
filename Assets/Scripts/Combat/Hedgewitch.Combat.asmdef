@@ -5,7 +5,8 @@
         "Hedgewitch.Vacuum",
         "AudioStudio",
         "Hedgewitch.Audio",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

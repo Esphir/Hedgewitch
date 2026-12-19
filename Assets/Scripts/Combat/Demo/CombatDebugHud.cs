@@ -1,5 +1,7 @@
-// Debug HUD for the belt reload broom string and enemy health
+// Debug HUD for the belt reload and broom string, health bars come from a pooled canvas layer
 using System.Text;
+using Hedgewitch.Combat.UI;
+using Hedgewitch.Vacuum;
 using UnityEngine;
 
 namespace Hedgewitch.Combat.Demo
@@ -20,7 +22,6 @@ namespace Hedgewitch.Combat.Demo
         private readonly StringBuilder builder = new StringBuilder(256);
         private GUIStyle boxStyle;
         private GUIStyle labelStyle;
-        private Texture2D pixel;
 
         private void Awake()
         {
@@ -28,24 +29,23 @@ namespace Hedgewitch.Combat.Demo
             {
                 inventory = FindAnyObjectByType<WeaponInventory>();
             }
-        }
 
-        private void OnDestroy()
-        {
-            if (pixel != null)
+            // Scenes set up before the canvas bars get them through here
+            if (showHealthBars && FindAnyObjectByType<HealthBarLayer>() == null)
             {
-                Destroy(pixel);
+                gameObject.AddComponent<HealthBarLayer>().Configure(worldCamera, healthBarHeight);
             }
         }
 
         private void OnGUI()
         {
-            EnsureStyles();
-
-            if (showHealthBars)
+            // The belt panel would draw over the pause menu
+            if (MenuOverlay.IsOpen)
             {
-                DrawHealthBars();
+                return;
             }
+
+            EnsureStyles();
 
             if (inventory == null)
             {
@@ -152,51 +152,6 @@ namespace Hedgewitch.Combat.Demo
             }
         }
 
-        private void DrawHealthBars()
-        {
-            if (worldCamera == null)
-            {
-                worldCamera = Camera.main;
-                if (worldCamera == null)
-                {
-                    return;
-                }
-            }
-
-            const float width = 54f;
-            const float height = 6f;
-
-            for (int i = 0; i < Health.Active.Count; i++)
-            {
-                Health health = Health.Active[i];
-                if (health == null || !health.IsAlive)
-                {
-                    continue;
-                }
-
-                Vector3 screen = worldCamera.WorldToScreenPoint(health.transform.position + Vector3.up * healthBarHeight);
-                if (screen.z <= 0f)
-                {
-                    continue;
-                }
-
-                // GUI space runs top down and screen space bottom up
-                Rect back = new Rect(screen.x - width * 0.5f, Screen.height - screen.y - height, width, height);
-                Rect fill = new Rect(back.x + 1f, back.y + 1f, (width - 2f) * health.Normalized, height - 2f);
-
-                DrawRect(back, new Color(0f, 0f, 0f, 0.65f));
-                DrawRect(fill, Color.Lerp(new Color(0.9f, 0.25f, 0.2f), new Color(0.4f, 0.9f, 0.4f), health.Normalized));
-            }
-        }
-
-        private void DrawRect(Rect rect, Color color)
-        {
-            Color previous = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(rect, pixel);
-            GUI.color = previous;
-        }
-
         private static string Bar(float value01)
         {
             const int width = 12;
@@ -206,13 +161,6 @@ namespace Hedgewitch.Combat.Demo
 
         private void EnsureStyles()
         {
-            if (pixel == null)
-            {
-                pixel = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
-                pixel.SetPixel(0, 0, Color.white);
-                pixel.Apply();
-            }
-
             if (boxStyle == null)
             {
                 boxStyle = new GUIStyle(GUI.skin.box) { padding = new RectOffset(10, 10, 8, 8) };

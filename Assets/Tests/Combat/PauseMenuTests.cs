@@ -56,6 +56,7 @@ namespace Hedgewitch.Combat.Tests
             Assert.IsTrue(reader.Blocked, "the witch should ignore input while paused");
             Assert.IsTrue(AudioListener.pause, "game sounds should stop while paused");
             Assert.Greater(menu.Sliders.Count, 0, "there should be volume sliders");
+            Assert.IsTrue(Hedgewitch.Vacuum.MenuOverlay.IsOpen, "debug readouts should hide behind the menu");
 
             Slider slider = menu.Sliders[0];
             string bus = slider.gameObject.name;
@@ -76,6 +77,7 @@ namespace Hedgewitch.Combat.Tests
             Assert.AreEqual(1f, Time.timeScale, "resuming should restart game time");
             Assert.IsFalse(reader.Blocked);
             Assert.IsFalse(AudioListener.pause);
+            Assert.IsFalse(Hedgewitch.Vacuum.MenuOverlay.IsOpen, "readouts come back once the menu closes");
         }
 #endif
     }

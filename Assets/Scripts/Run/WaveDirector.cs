@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Hedgewitch.Combat;
 using Hedgewitch.Moors;
+using Hedgewitch.Vacuum;
 using Hedgewitch.Vacuum.Demo;
 using UnityEngine;
 using UnityEngine.AI;
@@ -641,6 +642,11 @@ namespace Hedgewitch.Run
             Vector3 rewardAt = room != null && room.Reward != null ? room.Reward.position : lastDeath;
             orb = RewardOrb.Create(Ground(rewardAt), kind, reward.name, reward.color);
             orb.Collected += HandleRewardCollected;
+            foreach (MistPath path in paths)
+            {
+                path.Reveal();
+            }
+
             Cleared?.Invoke(this);
         }
 
@@ -1006,6 +1012,12 @@ namespace Hedgewitch.Run
 
         private void OnGUI()
         {
+            // The mist fade and status line would draw over the pause menu
+            if (MenuOverlay.IsOpen)
+            {
+                return;
+            }
+
             if (mistCover > 0f)
             {
                 if (mistTexture == null)

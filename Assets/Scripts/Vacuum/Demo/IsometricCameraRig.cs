@@ -4,7 +4,7 @@ namespace Hedgewitch.Vacuum.Demo
 {
     /// <summary>
     /// A fixed-angle isometric camera: holds a constant yaw and pitch, follows the target with
-    /// smoothing, and can be spun in 90 degree steps or zoomed.
+    /// smoothing and never leans towards the mouse, and can be spun in 90 degree steps or zoomed.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
@@ -43,12 +43,8 @@ namespace Hedgewitch.Vacuum.Demo
 
         [Min(0f)] [SerializeField] private float rotationSmoothSpeed = 6f;
 
-        [Tooltip("How far the camera leans toward where the player is aiming, in metres.")]
-        [Range(0f, 4f)] [SerializeField] private float aimLeadDistance = 1.2f;
-
         [Header("Input")]
         [SerializeField] private PlayerInputReader input;
-        [SerializeField] private VacuumAimController aim;
 
         private Camera cameraComponent;
         private Vector3 followVelocity;
@@ -86,11 +82,6 @@ namespace Hedgewitch.Vacuum.Demo
                 input = FindAnyObjectByType<PlayerInputReader>();
             }
 
-            if (aim == null)
-            {
-                aim = FindAnyObjectByType<VacuumAimController>();
-            }
-
             ApplyProjection();
             SnapToTarget();
         }
@@ -107,18 +98,8 @@ namespace Hedgewitch.Vacuum.Demo
             currentYaw = Mathf.LerpAngle(currentYaw, desiredYaw, 1f - Mathf.Exp(-rotationSmoothSpeed * Time.deltaTime));
 
             Quaternion rotation = Quaternion.Euler(pitch, currentYaw, 0f);
+            // Stays on the witch however the mouse moves, leaning towards the aim made players queasy
             Vector3 focus = target.position + Vector3.up * focusHeight;
-
-            // Lean toward the aim point so the player can see what they are hoovering.
-            if (aimLeadDistance > 0f && aim != null && aim.HasAim)
-            {
-                Vector3 lead = aim.AimPoint - focus;
-                lead.y = 0f;
-                if (lead.sqrMagnitude > 1e-4f)
-                {
-                    focus += Vector3.ClampMagnitude(lead, aimLeadDistance);
-                }
-            }
 
             Vector3 desiredPosition = focus - rotation * Vector3.forward * distance;
 
