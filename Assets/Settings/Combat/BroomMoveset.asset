@@ -21,7 +21,7 @@ MonoBehaviour:
     recovery: 0.18
     cancelPoint: 0.4
     comboWindow: 0.35
-    range: 1.9
+    range: 2.5
     arc: 130
     knockback: 1.2
     launch: 0
@@ -41,7 +41,7 @@ MonoBehaviour:
     recovery: 0.2
     cancelPoint: 0.4
     comboWindow: 0.35
-    range: 1.9
+    range: 2.5
     arc: 130
     knockback: 1.2
     launch: 0
@@ -61,7 +61,7 @@ MonoBehaviour:
     recovery: 0.34
     cancelPoint: 1
     comboWindow: 0
-    range: 2.1
+    range: 2.7
     arc: 150
     knockback: 5
     launch: 3.5

@@ -40,7 +40,7 @@ namespace Hedgewitch.Combat
         [Min(0f)] public float comboWindow = 0.35f;
 
         [Header("Reach")]
-        [Min(0.1f)] public float range = 1.9f;
+        [Min(0.1f)] public float range = 2.5f;
 
         [Tooltip("Total width of the swing in degrees, centred on the aim.")]
         [Range(10f, 360f)] public float arc = 130f;
@@ -138,7 +138,7 @@ namespace Hedgewitch.Combat
                     name = "Sweep",
                     damage = 8f,
                     windup = 0.07f, active = 0.09f, recovery = 0.18f, cancelPoint = 0.4f, comboWindow = 0.35f,
-                    range = 1.9f, arc = 130f,
+                    range = 2.5f, arc = 130f,
                     knockback = 1.2f, launch = 0f, stagger = 0.25f, propSweep = 3f,
                     lunge = 2.5f, moveScale = 0.3f,
                     swingFrom = new Vector3(15f, 80f, 0f), swingTo = new Vector3(15f, -80f, 0f)
@@ -148,7 +148,7 @@ namespace Hedgewitch.Combat
                     name = "Back-sweep",
                     damage = 9f,
                     windup = 0.06f, active = 0.09f, recovery = 0.2f, cancelPoint = 0.4f, comboWindow = 0.35f,
-                    range = 1.9f, arc = 130f,
+                    range = 2.5f, arc = 130f,
                     knockback = 1.2f, launch = 0f, stagger = 0.25f, propSweep = 3f,
                     lunge = 2.5f, moveScale = 0.3f,
                     swingFrom = new Vector3(15f, -80f, 0f), swingTo = new Vector3(15f, 80f, 0f)
@@ -159,7 +159,7 @@ namespace Hedgewitch.Combat
                     damage = 15f,
                     finisher = true,
                     windup = 0.12f, active = 0.1f, recovery = 0.34f, cancelPoint = 1f, comboWindow = 0f,
-                    range = 2.1f, arc = 150f,
+                    range = 2.7f, arc = 150f,
                     knockback = 5f, launch = 3.5f, stagger = 0.8f, propSweep = 6f, hitStop = 0.06f,
                     lunge = 4f, moveScale = 0.1f,
                     // Low and forward then up and over to scoop the target

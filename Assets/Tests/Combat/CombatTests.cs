@@ -233,6 +233,24 @@ namespace Hedgewitch.Combat.Tests
         }
 
         [UnityTest]
+        public IEnumerator A_sweep_reaches_a_little_past_the_bristles()
+        {
+            CreatePlayer();
+            AddWeapon<BroomWeapon>("Broom");
+            MeleeMoveset moveset = MeleeMoveset.CreateDefault();
+            Assert.GreaterOrEqual(moveset.sweepCombo[0].range, 2.4f, "a sweep should reach past the broom's 2 m tip");
+
+            // Its near side sits 2.3 m out, just beyond where the bristles end
+            CreateEnemy(new Vector3(0f, 0f, 2.8f));
+            yield return null;
+            inventory.Equip(0);
+
+            driver.PressPrimary();
+            yield return WaitForHits(1);
+            Assert.AreEqual(1, hits.Count, "a sweep should catch an enemy just out past the bristles");
+        }
+
+        [UnityTest]
         public IEnumerator The_stab_reaches_farther_than_a_sweep()
         {
             CreatePlayer();
