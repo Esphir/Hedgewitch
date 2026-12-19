@@ -278,7 +278,7 @@ MonoBehaviour:
   mouth: {fileID: 1640686476784325765}
   globMaterial: {fileID: 2100000, guid: 4ccfedf2d92f85246b2673bd9898cf02, type: 2}
   puddleRadius: 1.4
-  puddleLifetime: 4
+  puddleLifetime: 2
   puddleDamage: 3
   puddleTickInterval: 0.5
   puddleMaterial: {fileID: 2100000, guid: 8250e69250c808e40bfee42c83fbe775, type: 2}

@@ -144,7 +144,7 @@ MonoBehaviour:
   orbitLead: 18
   spacing: 2
   maxBiters: 2
-  windUpTime: 0.3
+  windUpTime: 0.5
   biteTime: 0.22
   lungeSpeed: 10
   hitReach: 0.6

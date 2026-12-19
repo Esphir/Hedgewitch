@@ -41,6 +41,30 @@ namespace Hedgewitch.Combat
 
         [SerializeField] protected Vector3 windUpSquash = new Vector3(1.15f, 0.8f, 1.15f);
 
+        [Tooltip("Colour the body turns as an attack winds up, strongest just before it lands. Stands in until there are wind up animations.")]
+        [SerializeField] protected Color windUpFlash = new Color(1f, 0.12f, 0.08f);
+
+        [Range(0f, 1f)] [SerializeField] protected float windUpFlashStrength = 0.85f;
+
+        [Tooltip("Colour of the ground shape showing where a melee hit will land.")]
+        [SerializeField] protected Color attackShapeColor = new Color(0.95f, 0.15f, 0.1f, 0.45f);
+
+        [Header("Interruptions")]
+        [Tooltip("Staggers in a row before it shrugs them off until its next attack is thrown. 0 can always be interrupted.")]
+        [Min(0)] [SerializeField] protected int interruptLimit = 3;
+
+        [Tooltip("Seconds without a stagger before the count starts again.")]
+        [Min(0.1f)] [SerializeField] protected float interruptMemory = 3f;
+
+        [Tooltip("Longest it stays unstoppable waiting to attack, so it cannot keep it forever.")]
+        [Min(0.1f)] [SerializeField] protected float armourTimeout = 4f;
+
+        [Tooltip("Seconds after the attack is thrown that it stays unstoppable so the hit itself lands.")]
+        [Min(0f)] [SerializeField] protected float armourAfterAttack = 0.35f;
+
+        [Tooltip("Wind up colour for an attack that cannot be interrupted, so the player knows to dodge rather than hit.")]
+        [SerializeField] protected Color armouredFlash = new Color(1f, 0.65f, 0.05f);
+
         protected Rigidbody body;
         protected NavMeshAgent agent;
         protected Health health;
@@ -52,6 +76,22 @@ namespace Hedgewitch.Combat
         private Vector3 modelRestScale = Vector3.one;
         private readonly ContactPoint[] contactBuffer = new ContactPoint[8];
         private Vector3 obstacleNormal;
+
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private Renderer[] tintRenderers;
+        private Color[] tintBase;
+        private MaterialPropertyBlock tintBlock;
+        private bool tinted;
+        private HitReaction hitReaction;
+        private Collider ownCollider;
+        private AttackShape attackShape;
+        private int interruptions;
+        private float lastInterruptTime = float.NegativeInfinity;
+        private bool armoured;
+        private float armourGivesUpAt;
+        private float armourEndsAt;
+        private bool ownUnstoppable;
 
         // Raised when the telegraph starts so sounds and effects can warn the player
         public event Action<GroundEnemyAgent> AttackStarted;
@@ -99,6 +139,10 @@ namespace Hedgewitch.Combat
                 modelRestScale = model.localScale;
             }
 
+            CollectTintRenderers();
+            hitReaction = GetComponent<HitReaction>();
+            ownCollider = GetComponent<Collider>();
+
             home = transform.position;
             wanderPoint = home;
 
@@ -116,10 +160,21 @@ namespace Hedgewitch.Combat
             {
                 health.Damaged -= HandleDamaged;
             }
+
+            attackShape?.Dispose();
         }
+
+        // Ground strip shown while a melee attack winds up, null until the first one
+        public AttackShape Shape => attackShape;
+
+        // Shrugging off staggers until its next attack is thrown
+        public bool IsArmoured => armoured;
+
+        public int Interruptions => interruptions;
 
         protected virtual void OnDisable()
         {
+            CountInterruption();
             ResetModel();
             if (agent != null && agent.isOnNavMesh)
             {
@@ -129,6 +184,11 @@ namespace Hedgewitch.Combat
 
         private void FixedUpdate()
         {
+            if (armoured && (Time.time >= armourEndsAt || Time.time >= armourGivesUpAt))
+            {
+                EndArmour();
+            }
+
             FindTarget();
             SyncAgent();
             Tick(Time.fixedDeltaTime);
@@ -170,7 +230,61 @@ namespace Hedgewitch.Combat
 
         protected void RaiseAttackStarted() => AttackStarted?.Invoke(this);
 
-        protected void RaiseAttackReleased() => AttackReleased?.Invoke(this);
+        protected void RaiseAttackReleased()
+        {
+            if (armoured)
+            {
+                armourEndsAt = Mathf.Min(armourEndsAt, Time.time + armourAfterAttack);
+            }
+
+            AttackReleased?.Invoke(this);
+        }
+
+        // For attacks of its own that cannot be interrupted, kept alongside the interruption armour
+        protected void SetUnstoppable(bool on)
+        {
+            ownUnstoppable = on;
+            ApplyUnstoppable();
+        }
+
+        // A stagger switches the brain off so each one that does is an interruption
+        private void CountInterruption()
+        {
+            if (hitReaction == null || !hitReaction.IsStaggered || interruptLimit <= 0 || (health != null && !health.IsAlive))
+            {
+                return;
+            }
+
+            if (Time.time - lastInterruptTime > interruptMemory)
+            {
+                interruptions = 0;
+            }
+
+            interruptions++;
+            lastInterruptTime = Time.time;
+            if (interruptions >= interruptLimit && !armoured)
+            {
+                armoured = true;
+                armourGivesUpAt = Time.time + armourTimeout;
+                armourEndsAt = float.PositiveInfinity;
+                ApplyUnstoppable();
+            }
+        }
+
+        private void EndArmour()
+        {
+            armoured = false;
+            interruptions = 0;
+            ApplyUnstoppable();
+        }
+
+        private void ApplyUnstoppable()
+        {
+            if (hitReaction != null)
+            {
+                hitReaction.Unstoppable = ownUnstoppable || armoured;
+            }
+        }
 
         protected void RaiseAttackLanded(IDamageable victim) => AttackLanded?.Invoke(this, victim);
 
@@ -449,12 +563,16 @@ namespace Hedgewitch.Combat
         }
 
         // Blends the model from rest towards the wind up squash
+        // Squashes and reddens the body as the wind up fills
         protected void SetSquash(float amount)
         {
+            amount = Mathf.Clamp01(amount);
             if (model != null)
             {
-                model.localScale = Vector3.Scale(modelRestScale, Vector3.Lerp(Vector3.one, windUpSquash, Mathf.Clamp01(amount)));
+                model.localScale = Vector3.Scale(modelRestScale, Vector3.Lerp(Vector3.one, windUpSquash, amount));
             }
+
+            Tint(amount * amount * windUpFlashStrength);
         }
 
         protected void ResetModel()
@@ -462,6 +580,104 @@ namespace Hedgewitch.Combat
             if (model != null)
             {
                 model.localScale = modelRestScale;
+            }
+
+            ClearTint();
+            attackShape?.Hide();
+        }
+
+        // Strip on the ground from the feet out to where the hit will reach
+        protected void ShowAttackShape(Vector3 direction, float length, float width, float progress)
+        {
+            attackShape ??= new AttackShape(attackShapeColor);
+            Vector3 feet = transform.position;
+            if (ownCollider != null)
+            {
+                feet.y = ownCollider.bounds.min.y;
+            }
+
+            attackShape.Show(feet, direction, length, width, progress);
+        }
+
+        private void CollectTintRenderers()
+        {
+            Renderer[] all = GetComponentsInChildren<Renderer>(true);
+            System.Collections.Generic.List<Renderer> kept = new System.Collections.Generic.List<Renderer>();
+            System.Collections.Generic.List<Color> colors = new System.Collections.Generic.List<Color>();
+            foreach (Renderer renderer in all)
+            {
+                if (!(renderer is MeshRenderer) && !(renderer is SkinnedMeshRenderer))
+                {
+                    continue;
+                }
+
+                Material material = renderer.sharedMaterial;
+                Color color = Color.white;
+                if (material != null && material.HasProperty(BaseColorId))
+                {
+                    color = material.GetColor(BaseColorId);
+                }
+                else if (material != null && material.HasProperty(ColorId))
+                {
+                    color = material.GetColor(ColorId);
+                }
+
+                kept.Add(renderer);
+                colors.Add(color);
+            }
+
+            tintRenderers = kept.ToArray();
+            tintBase = colors.ToArray();
+            tintBlock = new MaterialPropertyBlock();
+        }
+
+        // Leaves the body alone while the white hit flash is showing
+        private void Tint(float amount)
+        {
+            if (tintRenderers == null || (hitReaction != null && hitReaction.IsFlashing))
+            {
+                return;
+            }
+
+            for (int i = 0; i < tintRenderers.Length; i++)
+            {
+                if (tintRenderers[i] == null)
+                {
+                    continue;
+                }
+
+                Color color = Color.Lerp(tintBase[i], armoured ? armouredFlash : windUpFlash, amount);
+                color.a = tintBase[i].a;
+                tintBlock.SetColor(BaseColorId, color);
+                tintBlock.SetColor(ColorId, color);
+                tintRenderers[i].SetPropertyBlock(tintBlock);
+            }
+
+            tinted = true;
+        }
+
+        private void ClearTint()
+        {
+            if (!tinted || tintRenderers == null)
+            {
+                return;
+            }
+
+            tinted = false;
+
+            // The hit flash clears the body itself when it ends
+            if (hitReaction != null && hitReaction.IsFlashing)
+            {
+                return;
+            }
+
+            tintBlock.Clear();
+            for (int i = 0; i < tintRenderers.Length; i++)
+            {
+                if (tintRenderers[i] != null)
+                {
+                    tintRenderers[i].SetPropertyBlock(tintBlock);
+                }
             }
         }
 

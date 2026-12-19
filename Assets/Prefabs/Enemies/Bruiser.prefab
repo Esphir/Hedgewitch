@@ -515,7 +515,7 @@ MonoBehaviour:
   wanderRadius: 6
   repathInterval: 0.2
   attackRange: 1.8
-  windUpTime: 0.45
+  windUpTime: 0.65
   strikeTime: 0.18
   lungeSpeed: 7
   hitReach: 1.1

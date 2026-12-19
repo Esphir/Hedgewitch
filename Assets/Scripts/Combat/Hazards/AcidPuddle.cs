@@ -11,7 +11,7 @@ namespace Hedgewitch.Combat
         [Min(0.1f)] [SerializeField] private float radius = 1.4f;
 
         [Tooltip("Seconds before the puddle dries up.")]
-        [Min(0.1f)] [SerializeField] private float lifetime = 4f;
+        [Min(0.1f)] [SerializeField] private float lifetime = 2f;
 
         [Tooltip("Damage each time the acid burns.")]
         [Min(0f)] [SerializeField] private float damage = 3f;

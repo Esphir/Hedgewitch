@@ -24,8 +24,8 @@ namespace Hedgewitch.Combat
         [Tooltip("Starts the wind up when the player is this close.")]
         [Min(0.1f)] [SerializeField] private float attackRange = 1.8f;
 
-        [Tooltip("Telegraph time before the swing lands.")]
-        [Min(0f)] [SerializeField] private float windUpTime = 0.45f;
+        [Tooltip("Telegraph time before the swing lands. Long while there are no wind up animations.")]
+        [Min(0f)] [SerializeField] private float windUpTime = 0.65f;
 
         [Min(0.02f)] [SerializeField] private float strikeTime = 0.18f;
         [Min(0f)] [SerializeField] private float lungeSpeed = 7f;
@@ -77,7 +77,6 @@ namespace Hedgewitch.Combat
         private Vector3 slamPoint;
         private float nextSlamTime;
         private bool struck;
-        private HitReaction reaction;
         private Transform warning;
         private Transform warningFill;
         private Material warningMaterial;
@@ -106,7 +105,6 @@ namespace Hedgewitch.Combat
         protected override void Awake()
         {
             base.Awake();
-            reaction = GetComponent<HitReaction>();
             nextSlamTime = Time.time + firstSlamDelay;
             recoverFor = recoverTime;
         }
@@ -269,7 +267,9 @@ namespace Hedgewitch.Combat
                 Face(strikeDirection, deltaTime);
             }
 
-            SetSquash(windUpTime > 0f ? stateTimer / windUpTime : 1f);
+            float progress = windUpTime > 0f ? stateTimer / windUpTime : 1f;
+            SetSquash(progress);
+            ShowAttackShape(strikeDirection, lungeSpeed * strikeTime + hitReach + hitRadius, hitRadius * 2f, progress);
             if (stateTimer >= windUpTime)
             {
                 Enter(State.Strike);
@@ -331,14 +331,6 @@ namespace Hedgewitch.Combat
             }
         }
 
-        private void SetUnstoppable(bool on)
-        {
-            if (reaction != null)
-            {
-                reaction.Unstoppable = on;
-            }
-        }
-
         private Vector3 GroundUnder(Vector3 point)
         {
             Vector3 from = new Vector3(point.x, transform.position.y + 1f, point.z);
@@ -364,8 +356,8 @@ namespace Hedgewitch.Combat
         {
             if (on && warning == null)
             {
-                warningMaterial = WarningMaterial(new Color(slamWarningColor.r, slamWarningColor.g, slamWarningColor.b, slamWarningColor.a * 0.4f));
-                warningFillMaterial = WarningMaterial(slamWarningColor);
+                warningMaterial = AttackShape.WarningMaterial(new Color(slamWarningColor.r, slamWarningColor.g, slamWarningColor.b, slamWarningColor.a * 0.4f));
+                warningFillMaterial = AttackShape.WarningMaterial(slamWarningColor);
                 warning = WarningDisc("Slam Warning", null, warningMaterial);
                 warningFill = WarningDisc("Slam Warning Fill", warning, warningFillMaterial);
                 warningFill.localPosition = Vector3.up * 0.5f;
@@ -407,27 +399,6 @@ namespace Hedgewitch.Combat
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             return disc.transform;
-        }
-
-        private static Material WarningMaterial(Color color)
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (shader == null)
-            {
-                shader = Shader.Find("Sprites/Default");
-            }
-
-            Material material = new Material(shader);
-            material.SetFloat("_Surface", 1f);
-            material.SetFloat("_Blend", 0f);
-            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            material.SetFloat("_ZWrite", 0f);
-            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.renderQueue = 3000;
-            material.color = color;
-            material.SetColor("_BaseColor", color);
-            return material;
         }
 
         protected override void OnDrawGizmosSelected()

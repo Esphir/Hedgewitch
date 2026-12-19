@@ -41,7 +41,8 @@ namespace Hedgewitch.Combat
         [Min(1)] [SerializeField] private int maxBiters = 2;
 
         [Header("Bite")]
-        [Min(0f)] [SerializeField] private float windUpTime = 0.3f;
+        [Tooltip("Telegraph time before the lunge. Long while there are no wind up animations.")]
+        [Min(0f)] [SerializeField] private float windUpTime = 0.5f;
         [Min(0.02f)] [SerializeField] private float biteTime = 0.22f;
         [Min(0f)] [SerializeField] private float lungeSpeed = 10f;
 
@@ -244,12 +245,17 @@ namespace Hedgewitch.Combat
                 Face(biteDirection, deltaTime);
             }
 
-            SetSquash(windUpTime > 0f ? stateTimer / windUpTime : 1f);
+            float progress = windUpTime > 0f ? stateTimer / windUpTime : 1f;
+            SetSquash(progress);
+            ShowAttackShape(biteDirection, BiteLength, hitRadius * 2f, progress);
             if (stateTimer >= windUpTime)
             {
                 Enter(State.Bite);
             }
         }
+
+        // Lunge distance plus the bite sphere's reach
+        private float BiteLength => lungeSpeed * biteTime + hitReach + hitRadius;
 
         private void TickRetreat(float deltaTime)
         {

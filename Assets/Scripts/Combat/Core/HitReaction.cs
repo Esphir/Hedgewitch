@@ -102,6 +102,9 @@ namespace Hedgewitch.Combat
             clearBlock = new MaterialPropertyBlock();
         }
 
+        // True while the white hit flash owns the body's colour
+        public bool IsFlashing => flashTimer > 0f;
+
         private void OnEnable()
         {
             health.Damaged += HandleDamaged;

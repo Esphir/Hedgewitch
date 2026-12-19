@@ -66,7 +66,7 @@ namespace Hedgewitch.Combat
 
         [Header("Acid puddle")]
         [Min(0.1f)] [SerializeField] private float puddleRadius = 1.4f;
-        [Min(0.1f)] [SerializeField] private float puddleLifetime = 4f;
+        [Min(0.1f)] [SerializeField] private float puddleLifetime = 2f;
 
         [Tooltip("Damage each time the puddle burns.")]
         [Min(0f)] [SerializeField] private float puddleDamage = 3f;
