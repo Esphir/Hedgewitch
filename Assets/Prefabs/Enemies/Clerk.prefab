@@ -294,7 +294,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a36baa118ed84a458a8bee19ac273f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Hedgewitch.Combat::Hedgewitch.Combat.Health
-  maxHealth: 50
+  maxHealth: 45
   invulnerabilityAfterHit: 0
   defeatOutcome: 1
   defeatDelay: 0.3
@@ -313,8 +313,15 @@ MonoBehaviour:
   body: {fileID: 5175011144630247155}
   knockbackResistance: 0.2
   staggerMultiplier: 1
+  staggerImmunity: 0
   disableWhileStaggered:
   - {fileID: 325077594479587137}
+  wallSlams: 1
+  slamDamage: 10
+  slamSpeed: 3
+  slamStagger: 0.4
+  slamWindow: 0.6
+  playerTag: Player
   flashColor: {r: 1, g: 0.95, b: 0.85, a: 1}
   flashDuration: 0.09
   flashRenderers: []
