@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.SoundEvent
   eventName: MoorExploreLoop
   clips:
-  - {fileID: 8300000, guid: 34484d562c0f119458b1921c9e7d3d7f, type: 3}
+  - {fileID: 8300000, guid: 3b84e2902a452184cba93f147743ce2e, type: 3}
   output: {fileID: -2211280461910039449, guid: 6b56defc0ab54304c9284b6f3e3d0235, type: 2}
   volume: 0.3
   volumeVariation: 0
