@@ -210,7 +210,7 @@ namespace Hedgewitch.Run
             {
                 wordedForPointer = pointer;
                 main.text = pointer ? keyboardText : padText;
-                hint.text = pointer ? "Press Enter or Space to carry on" : "Press A to carry on";
+                hint.text = pointer ? "Press Enter or Space to continue" : "Press A to continue";
             }
         }
 

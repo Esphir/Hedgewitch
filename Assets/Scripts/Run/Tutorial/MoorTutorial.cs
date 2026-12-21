@@ -1,4 +1,4 @@
-// Teaches the dash and each enemy's attack on the open moor, freezing on each lesson to read it, then opens one path through the mist to the rooms
+// Teaches the dash and each enemy's attack on the open moor, freezing on each lesson to read it, then opens one path through the mist to the rooms with an arrow to it
 using System.Collections;
 using System.Collections.Generic;
 using Hedgewitch.Combat;
@@ -49,6 +49,7 @@ namespace Hedgewitch.Run
         private PlayerDash dash;
         private MoorMistBorder border;
         private MistPath path;
+        private GuideArrow arrow;
         private int dashes;
 
         public Step Current { get; private set; } = Step.Dash;
@@ -56,6 +57,8 @@ namespace Hedgewitch.Run
         public TutorialPrompt Prompt => prompt;
 
         public MistPath Path => path;
+
+        public GuideArrow Arrow => arrow;
 
         public IReadOnlyList<Health> Enemies => enemies;
 
@@ -98,7 +101,7 @@ namespace Hedgewitch.Run
 
             Current = Step.Dash;
             dashes = 0;
-            prompt.Show("Press Space to dash", "Press A to dash", $"A dash slips through enemies and out of harm  (0/{dashesNeeded})");
+            prompt.Show("Press Space to dash", "Press A to dash", $"Dash to get out of danger. You can dash through enemies  (0/{dashesNeeded})");
             yield return prompt.HoldUntilContinue();
             dashes = 0;
             while (dashes < dashesNeeded)
@@ -110,14 +113,14 @@ namespace Hedgewitch.Run
 
             Current = Step.Wolf;
             Spawn(wolfPrefab, 1);
-            prompt.Show("A wolf! Watch for the red", "When it flushes red and marks the ground, dash out of the strip, then strike back");
+            prompt.Show("A wolf! Watch for red", "When it flashes red and marks the ground, dash out of the way, then hit back");
             yield return prompt.HoldUntilContinue();
             yield return WaitForAllDown();
             yield return Finish();
 
             Current = Step.Clerk;
             Spawn(clerkPrefab, 1);
-            prompt.Show("A Clerk spits acid from afar", "Close in to hit it and stay out of the green pools");
+            prompt.Show("A Clerk spits acid from far away", "Get close to hit it. Stay out of the green puddles");
             yield return prompt.HoldUntilContinue();
             yield return WaitForAllDown();
             yield return Finish();
@@ -125,14 +128,14 @@ namespace Hedgewitch.Run
             Current = Step.Together;
             Spawn(wolfPrefab, finalWolves);
             Spawn(clerkPrefab, finalClerks);
-            prompt.Show("Now all at once", "Hit an enemy three times running and its next attack turns orange. It can't be stopped, so dash");
+            prompt.Show("Now all at once", "Hit an enemy 3 times in a row and its next attack glows orange. You can't stop it, so dash away");
             yield return prompt.HoldUntilContinue();
             yield return WaitForAllDown();
             yield return Finish();
 
             Current = Step.Leave;
             OpenPath();
-            prompt.Show("The mist parts", "Follow the lantern into the mist");
+            prompt.Show("The way is open", "Follow the arrow to the lantern and walk into the mist");
         }
 
         private IEnumerator Finish()
@@ -167,7 +170,7 @@ namespace Hedgewitch.Run
             if (Current == Step.Dash)
             {
                 dashes++;
-                prompt.Show("Press Space to dash", "Press A to dash", $"A dash slips through enemies and out of harm  ({Mathf.Min(dashes, dashesNeeded)}/{dashesNeeded})");
+                prompt.Show("Press Space to dash", "Press A to dash", $"Dash to get out of danger. You can dash through enemies  ({Mathf.Min(dashes, dashesNeeded)}/{dashesNeeded})");
             }
         }
 
@@ -251,6 +254,10 @@ namespace Hedgewitch.Run
             path.transform.SetParent(transform, true);
             path.Open();
             path.Chosen += HandlePathChosen;
+
+            // The moor is big so an arrow at her feet points the way until the lantern is in view
+            arrow = GuideArrow.Create(player, path.transform.position);
+            arrow.transform.SetParent(transform, true);
         }
 
         private void HandlePathChosen(MistPath chosen)
@@ -262,6 +269,11 @@ namespace Hedgewitch.Run
 
             Current = Step.Gone;
             prompt.Hide();
+            if (arrow != null)
+            {
+                arrow.gameObject.SetActive(false);
+            }
+
             MoorRun.Reset();
             SceneTravel.Go(roomsScene, border != null ? border.MistColor : Color.white);
         }

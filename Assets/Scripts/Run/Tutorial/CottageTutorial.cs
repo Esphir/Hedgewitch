@@ -130,7 +130,7 @@ namespace Hedgewitch.Run
             Transform player = inventory != null ? inventory.transform : null;
 
             Current = Step.Move;
-            prompt.Show("Move with W A S D", "Move with the left stick", "Your broom leans by the hearth");
+            prompt.Show("Move with W A S D", "Move with the left stick", "Your broom is by the fireplace");
             Vector3 last = player != null ? player.position : Vector3.zero;
             float walked = 0f;
             while (walked < moveDistance)
@@ -147,7 +147,7 @@ namespace Hedgewitch.Run
             yield return Finish();
 
             Current = Step.TakeBroom;
-            prompt.Show("Pick up your broom by the hearth", "Walk to the glowing broom to take it");
+            prompt.Show("Pick up your broom by the fireplace", "Walk up to the glowing broom");
             while (broom != null && !broom.IsTaken)
             {
                 yield return null;
@@ -156,7 +156,7 @@ namespace Hedgewitch.Run
             yield return Finish();
 
             Current = Step.Sweep;
-            prompt.Show("Left click to sweep the sack", "Press X to sweep the sack", $"Keep pressing to chain sweeps  (0/{sweepsNeeded})");
+            prompt.Show("Left click to sweep the sack", "Press X to sweep the sack", $"Hit it {sweepsNeeded} times  (0/{sweepsNeeded})");
             while (sweeps < sweepsNeeded)
             {
                 yield return null;
@@ -165,7 +165,7 @@ namespace Hedgewitch.Run
             yield return Finish();
 
             Current = Step.Stab;
-            prompt.Show("Right click to stab", "Press LT to stab", "A stab reaches further than a sweep");
+            prompt.Show("Right click to stab", "Press LT to stab", "A stab hits further away");
             while (!stabbed)
             {
                 yield return null;
@@ -174,7 +174,7 @@ namespace Hedgewitch.Run
             yield return Finish();
 
             Current = Step.Spin;
-            prompt.Show("Hold left click to spin", "Press Y to spin", "A spin hits everything around you");
+            prompt.Show("Hold left click to spin", "Press Y to spin", "A spin hits all around you");
             while (!spun)
             {
                 yield return null;
@@ -183,7 +183,7 @@ namespace Hedgewitch.Run
             yield return Finish();
 
             Current = Step.Leave;
-            prompt.Show("Head out the door onto the moor", "Something is stirring out there");
+            prompt.Show("Go out the door", "Something is out there");
             if (door != null)
             {
                 door.IsOpen = true;
@@ -218,7 +218,7 @@ namespace Hedgewitch.Run
             {
                 case Step.Sweep when lastMove != "Stab" && lastMove != "Spin":
                     sweeps++;
-                    prompt.Show("Left click to sweep the sack", "Press X to sweep the sack", $"Keep pressing to chain sweeps  ({Mathf.Min(sweeps, sweepsNeeded)}/{sweepsNeeded})");
+                    prompt.Show("Left click to sweep the sack", "Press X to sweep the sack", $"Hit it {sweepsNeeded} times  ({Mathf.Min(sweeps, sweepsNeeded)}/{sweepsNeeded})");
                     lastMoveTime = -10f;
                     break;
                 case Step.Stab when lastMove == "Stab":

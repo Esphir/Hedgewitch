@@ -49,7 +49,7 @@ namespace Hedgewitch.Run.Tests
             Assert.IsTrue(tutorial.Prompt.Holding, "each lesson freezes the game while it is read");
             Assert.AreEqual(0f, Time.timeScale, "time stops while the prompt is read");
             Assert.IsTrue(Object.FindAnyObjectByType<Hedgewitch.Vacuum.Demo.PlayerInputReader>().Blocked, "the witch cannot act while reading");
-            StringAssert.Contains("carry on", tutorial.Prompt.Hint);
+            StringAssert.Contains("continue", tutorial.Prompt.Hint);
             tutorial.Prompt.Continue();
             yield return WaitUntil(() => !tutorial.Prompt.Holding, 2f);
             Assert.IsFalse(tutorial.Prompt.Holding);
@@ -236,11 +236,32 @@ namespace Hedgewitch.Run.Tests
                 Assert.IsNotNull(tutorial.Path, "one path opens through the mist");
                 Assert.IsTrue(tutorial.Path.IsOpen && tutorial.Path.IsShown, "the path is lit and open");
                 Assert.IsFalse(tutorial.Prompt.Holding, "the last prompt leaves the game running");
+
+                // An arrow at her feet points to the path until she is near it
+                GuideArrow arrow = tutorial.Arrow;
+                Assert.IsNotNull(arrow, "an arrow shows the way to the path");
+                yield return null;
+                Vector3 toPath = tutorial.Path.transform.position - witch.transform.position;
+                toPath.y = 0f;
+                Assert.Greater(toPath.magnitude, 9f, "she starts far from the path");
+                Assert.IsTrue(arrow.IsShowing);
+                Assert.Greater(Vector3.Dot(arrow.transform.forward, toPath.normalized), 0.95f, "the arrow points at the path");
+                Assert.Less(Vector3.Distance(arrow.transform.position, witch.transform.position), 4f, "the arrow stays by her feet");
+
+                // Moved target rather than walking her to the path so the mist does not load the next scene
+                arrow.SetTarget(witch.transform.position + toPath.normalized * 5f);
+                yield return WaitUntil(() => !arrow.IsShowing, 2f);
+                Assert.IsFalse(arrow.IsShowing, "the arrow fades once the lantern is close");
             }
             finally
             {
                 // Unloaded even when a check fails so later tests never run inside this scene
-                SceneManager.UnloadSceneAsync(SceneManager.GetSceneByPath(MoorPath));
+                Scene moor = SceneManager.GetSceneByPath(MoorPath);
+                if (moor.isLoaded)
+                {
+                    SceneManager.UnloadSceneAsync(moor);
+                }
+
                 MoorRun.Reset();
                 Time.timeScale = 1f;
             }
