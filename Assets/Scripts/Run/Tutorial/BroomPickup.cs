@@ -1,4 +1,4 @@
-// Broom leaning by the hearth that the witch takes by walking up to it
+// Broom leaning by the hearth that the witch takes by walking up to it, its light pulses until it is taken
 using System;
 using Hedgewitch.Combat;
 using UnityEngine;
@@ -16,11 +16,7 @@ namespace Hedgewitch.Run
         [Tooltip("Glow that pulses to draw the eye.")]
         [SerializeField] private Light glow;
 
-        [Tooltip("Ring on the floor that pulses until the broom is taken.")]
-        [SerializeField] private Transform highlight;
-
         private float baseIntensity;
-        private Vector3 highlightScale = Vector3.one;
 
         public bool IsTaken { get; private set; }
 
@@ -30,7 +26,6 @@ namespace Hedgewitch.Run
         {
             GetComponent<Collider>().isTrigger = true;
             baseIntensity = glow != null ? glow.intensity : 0f;
-            highlightScale = highlight != null ? highlight.localScale : Vector3.one;
         }
 
         private void Update()
@@ -44,12 +39,6 @@ namespace Hedgewitch.Run
             if (glow != null)
             {
                 glow.intensity = baseIntensity * (0.75f + 0.25f * pulse);
-            }
-
-            if (highlight != null)
-            {
-                float grow = 1f + 0.12f * pulse;
-                highlight.localScale = new Vector3(highlightScale.x * grow, highlightScale.y, highlightScale.z * grow);
             }
         }
 
@@ -83,11 +72,6 @@ namespace Hedgewitch.Run
             if (glow != null)
             {
                 glow.enabled = false;
-            }
-
-            if (highlight != null)
-            {
-                highlight.gameObject.SetActive(false);
             }
 
             Taken?.Invoke(this);

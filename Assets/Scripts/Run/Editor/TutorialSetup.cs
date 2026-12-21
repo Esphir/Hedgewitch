@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Hedgewitch.Combat;
 using Hedgewitch.Moors;
+using Hedgewitch.Rendering;
 using Hedgewitch.Vacuum.Demo;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -39,6 +40,7 @@ namespace Hedgewitch.Run.EditorTools
         [MenuItem("Tools/Hedgewitch/Build Tutorial")]
         public static void BuildAll()
         {
+            Hedgewitch.Rendering.EditorTools.HighlightSetup.EnsureAll();
             RemoveMusketFromBelt();
             BuildCottage();
             ApplyMoorTutorial();
@@ -232,23 +234,24 @@ namespace Hedgewitch.Run.EditorTools
             spot.localPosition = new Vector3(-0.6f, 0f, Room.y * 0.5f - 0.45f);
             Transform model = Group(spot, "Broom");
             model.localRotation = Quaternion.Euler(14f, 0f, 0f);
-            Cylinder("Handle", model, new Vector3(0f, 1.05f, 0f), 0.04f, 1.5f, kit.BroomHandle);
+            Cylinder("Handle", model, new Vector3(0f, 1.05f, 0f), 0.04f, 1.5f, kit.BroomHandle, true);
             Box("Bristles", model, new Vector3(0f, 0.22f, 0f), new Vector3(0.32f, 0.45f, 0.14f), kit.BroomStraw);
 
-            // Gold ring on the floor in front of it that pulses until it is taken
-            ProBuilderMesh ring = Cylinder("Highlight", spot, new Vector3(0f, 0.015f, -0.25f), 0.6f, 0.02f, kit.Highlight);
+
+            // Pulsing edge outline from the highlight renderer feature
+            model.gameObject.AddComponent<HighlightOutline>();
 
             BoxCollider reach = spot.gameObject.AddComponent<BoxCollider>();
             reach.isTrigger = true;
             reach.center = new Vector3(0f, 1f, -0.3f);
             reach.size = new Vector3(1.4f, 2f, 1.4f);
-            Light glow = PointLight("Glow", spot, new Vector3(0f, 1.1f, -0.5f), new Color(1f, 0.85f, 0.45f), 2.6f, 3.5f);
+            Light glow = PointLight("Glow", spot, new Vector3(0f, 1.1f, -0.5f), new Color(1f, 0.85f, 0.45f), 1.8f, 3f);
 
             BroomPickup pickup = spot.gameObject.AddComponent<BroomPickup>();
             SerializedObject data = new SerializedObject(pickup);
             data.FindProperty("model").objectReferenceValue = model.gameObject;
             data.FindProperty("glow").objectReferenceValue = glow;
-            data.FindProperty("highlight").objectReferenceValue = ring.transform;
+
             data.ApplyModifiedPropertiesWithoutUndo();
             return pickup;
         }
@@ -391,9 +394,8 @@ namespace Hedgewitch.Run.EditorTools
             public readonly Material Wax = Mat("CottageWax", new Color(0.95f, 0.9f, 0.75f), new Color(0.6f, 0.45f, 0.2f));
             public readonly Material Moonlit = Mat("CottageMoonlit", new Color(0.55f, 0.65f, 0.9f), new Color(0.35f, 0.45f, 0.8f));
             public readonly Material Void = Mat("CottageVoid", VoidColour);
-            public readonly Material BroomHandle = Mat("CottageBroomHandle", new Color(0.45f, 0.3f, 0.16f), new Color(0.45f, 0.28f, 0.08f));
-            public readonly Material BroomStraw = Mat("CottageBroomStraw", new Color(0.85f, 0.7f, 0.35f), new Color(0.6f, 0.45f, 0.12f));
-            public readonly Material Highlight = Mat("CottageHighlight", new Color(1f, 0.82f, 0.4f), new Color(1.4f, 1f, 0.35f));
+            public readonly Material BroomHandle = Mat("CottageBroomHandle", new Color(0.32f, 0.2f, 0.1f));
+            public readonly Material BroomStraw = Mat("CottageBroomStraw", new Color(0.5f, 0.38f, 0.2f));
         }
 
         private static Material Mat(string matName, Color colour, Color? glow = null)
@@ -423,6 +425,11 @@ namespace Hedgewitch.Run.EditorTools
                 material.EnableKeyword("_EMISSION");
                 material.SetColor("_EmissionColor", glow.Value);
                 material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            }
+            else
+            {
+                material.DisableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", Color.black);
             }
 
             EditorUtility.SetDirty(material);
@@ -455,9 +462,10 @@ namespace Hedgewitch.Run.EditorTools
             return Finish(box, boxName, parent, spot, material);
         }
 
-        private static ProBuilderMesh Cylinder(string cylinderName, Transform parent, Vector3 spot, float radius, float height, Material material)
+        // Smooth sides keep round things from showing a line at every facet in the highlight outline
+        private static ProBuilderMesh Cylinder(string cylinderName, Transform parent, Vector3 spot, float radius, float height, Material material, bool smooth = false)
         {
-            ProBuilderMesh cylinder = ShapeGenerator.GenerateCylinder(PivotLocation.Center, 12, radius, height, 0);
+            ProBuilderMesh cylinder = ShapeGenerator.GenerateCylinder(PivotLocation.Center, 12, radius, height, 0, smooth ? 1 : -1);
             return Finish(cylinder, cylinderName, parent, spot, material);
         }
 

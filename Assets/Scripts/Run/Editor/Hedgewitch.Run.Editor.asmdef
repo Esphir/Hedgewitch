@@ -9,7 +9,9 @@
         "Unity.AI.Navigation",
         "Hedgewitch.Vacuum",
         "AudioStudio",
-        "AudioStudio.Editor"
+        "AudioStudio.Editor",
+        "Hedgewitch.Rendering",
+        "Hedgewitch.Rendering.Editor"
     ],
     "includePlatforms": [
         "Editor"

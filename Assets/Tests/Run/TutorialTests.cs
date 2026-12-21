@@ -133,14 +133,24 @@ namespace Hedgewitch.Run.Tests
                 Assert.AreEqual(CottageTutorial.Step.TakeBroom, tutorial.Current, "walking a few metres finishes the move lesson");
 
                 BroomPickup pickup = Object.FindAnyObjectByType<BroomPickup>();
-                Assert.IsTrue(pickup.transform.Find("Highlight").gameObject.activeSelf, "the broom is highlighted until taken");
+                Hedgewitch.Rendering.HighlightOutline outline = pickup.GetComponentInChildren<Hedgewitch.Rendering.HighlightOutline>();
+                Assert.IsNotNull(outline, "the broom is outlined until taken");
+                Assert.IsTrue(outline.isActiveAndEnabled);
+#if UNITY_EDITOR
+                UnityEngine.Rendering.Universal.ScriptableRendererData renderer = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.ScriptableRendererData>("Assets/Settings/URP-Renderer.asset");
+                Assert.IsTrue(renderer.rendererFeatures.Exists(f => f is Hedgewitch.Rendering.HighlightOutlineFeature && f.isActive), "the renderer draws highlight outlines");
+#endif
+                foreach (Renderer part in outline.GetComponentsInChildren<Renderer>())
+                {
+                    Assert.AreNotEqual(0u, part.renderingLayerMask & Hedgewitch.Rendering.HighlightOutline.Mask, $"{part.name} is on the highlight layer");
+                }
                 Transform handle = pickup.transform.Find("Broom/Handle");
                 Vector3 tip = handle.TransformPoint(new Vector3(0f, 0.75f, 0f));
                 Assert.IsTrue(Physics.Raycast(tip, Vector3.forward, 0.25f, ~0, QueryTriggerInteraction.Ignore), "the handle leans on the back wall");
                 Place(witch, pickup.transform.position + new Vector3(0f, 1.05f, -0.4f));
                 yield return WaitUntil(() => tutorial.Current == CottageTutorial.Step.Sweep, 3f);
                 Assert.IsTrue(pickup.IsTaken);
-                Assert.IsFalse(pickup.transform.Find("Highlight").gameObject.activeSelf, "the highlight goes once the broom is taken");
+                Assert.IsFalse(outline.isActiveAndEnabled, "the outline goes once the broom is taken");
                 Assert.IsFalse(inventory.IsLocked(broom));
                 Assert.AreSame(broom, inventory.Current, "taking the broom puts it in hand");
 

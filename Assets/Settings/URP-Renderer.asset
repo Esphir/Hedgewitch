@@ -1,5 +1,27 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-7473645823399321840
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecb6b7d95ed1822449f918821d507219, type: 3}
+  m_Name: Highlight Outline
+  m_EditorClassIdentifier: Hedgewitch.Rendering::Hedgewitch.Rendering.HighlightOutlineFeature
+  m_Active: 1
+  settings:
+    colour: {r: 1, g: 0.95, b: 0.75, a: 1}
+    thickness: 2
+    normalThreshold: 1.2
+    depthThreshold: 0.15
+    pulseSpeed: 3
+    pulseAmount: 0.45
+  maskShader: {fileID: 4800000, guid: d54203810b4b9d844af5288df69fbf8d, type: 3}
+  outlineShader: {fileID: 4800000, guid: c0360da5891f70a43bc135c6b32d32ad, type: 3}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24,8 +46,9 @@ MonoBehaviour:
     probeSamplingDebugMesh: {fileID: 0}
     probeSamplingDebugTexture: {fileID: 0}
     probeVolumeBlendStatesCS: {fileID: 0}
-  m_RendererFeatures: []
-  m_RendererFeatureMap: 
+  m_RendererFeatures:
+  - {fileID: -7473645823399321840}
+  m_RendererFeatureMap: 109f337fb8464898
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 0}
   m_AssetVersion: 3

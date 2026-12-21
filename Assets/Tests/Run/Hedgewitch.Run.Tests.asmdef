@@ -9,7 +9,9 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "AudioStudio",
-        "Hedgewitch.Vacuum"
+        "Hedgewitch.Vacuum",
+        "Hedgewitch.Rendering",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
