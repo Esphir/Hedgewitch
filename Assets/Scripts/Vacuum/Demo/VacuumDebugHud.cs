@@ -61,7 +61,7 @@ namespace Hedgewitch.Vacuum.Demo
             {
                 builder.AppendLine();
                 builder.AppendLine("WASD move · mouse aim · LMB/F suck");
-                builder.AppendLine("Space jump · Q/E turn cam · scroll zoom");
+                builder.AppendLine("Space jump · Q/E turn cam");
             }
 
             GUILayout.Label(builder.ToString(), labelStyle);

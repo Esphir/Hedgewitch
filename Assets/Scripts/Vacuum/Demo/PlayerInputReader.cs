@@ -62,8 +62,6 @@ namespace Hedgewitch.Vacuum.Demo
 
         public float CameraRotate { get; private set; }
 
-        public float CameraZoom { get; private set; }
-
         public bool UsingPointer { get; private set; } = true;
 
         // Set while a menu is open so only the pause button gets through
@@ -147,8 +145,6 @@ namespace Hedgewitch.Vacuum.Demo
         [SerializeField]
         private InputAction pauseAction = new InputAction("Pause", InputActionType.Button);
 
-        [SerializeField]
-        private InputAction cameraZoomAction = new InputAction("CameraZoom", InputActionType.Value, expectedControlType: "Axis");
 
         [Tooltip("Controller stick push above which aiming switches from the mouse to the direction the witch moves.")]
         [Range(0.05f, 0.9f)] [SerializeField] private float stickAimDeadzone = 0.25f;
@@ -165,7 +161,7 @@ namespace Hedgewitch.Vacuum.Demo
                 moveAction, aimAction, pointerAction, suckAction, secondaryAction,
                 weaponSlot1Action, weaponSlot2Action, weaponSlot3Action,
                 nextWeaponAction, previousWeaponAction,
-                jumpAction, dashAction, cameraRotateAction, cameraZoomAction,
+                jumpAction, dashAction, cameraRotateAction,
                 meleeAction, stabAction, spinAction, rangedAction, changeWeaponAction,
                 pickupAction, witchLadderAction, pauseAction
             };
@@ -194,7 +190,6 @@ namespace Hedgewitch.Vacuum.Demo
             Move = Vector2.zero;
             AimStick = Vector2.zero;
             CameraRotate = 0f;
-            CameraZoom = 0f;
             PrimaryHeld = false;
             PrimaryPressed = false;
             SecondaryHeld = false;
@@ -241,7 +236,6 @@ namespace Hedgewitch.Vacuum.Demo
             WitchLadderPressed = witchLadderAction.WasPressedThisFrame();
             PausePressed = pauseAction.WasPressedThisFrame();
             CameraRotate = cameraRotateAction.ReadValue<float>();
-            CameraZoom = cameraZoomAction.ReadValue<float>();
 
             SelectedSlot = weaponSlot1Action.WasPressedThisFrame() ? 0
                 : weaponSlot2Action.WasPressedThisFrame() ? 1
@@ -296,7 +290,6 @@ namespace Hedgewitch.Vacuum.Demo
             jumpAction ??= new InputAction("Jump", InputActionType.Button);
             dashAction ??= new InputAction("Dash", InputActionType.Button);
             cameraRotateAction ??= new InputAction("CameraRotate", InputActionType.Value, expectedControlType: "Axis");
-            cameraZoomAction ??= new InputAction("CameraZoom", InputActionType.Value, expectedControlType: "Axis");
             meleeAction ??= new InputAction("Melee", InputActionType.Button);
             stabAction ??= new InputAction("Stab", InputActionType.Button);
             spinAction ??= new InputAction("Spin", InputActionType.Button);
@@ -373,11 +366,6 @@ namespace Hedgewitch.Vacuum.Demo
                     .With("Positive", "<Keyboard>/e");
             }
 
-            if (cameraZoomAction.bindings.Count == 0)
-            {
-                cameraZoomAction.AddBinding("<Mouse>/scroll/y");
-            }
-
             // Controller layout from the Hedgewitch controller scheme, set by button position so Switch pads match too
             if (meleeAction.bindings.Count == 0)
             {
@@ -444,7 +432,6 @@ namespace Hedgewitch.Vacuum.Demo
             JumpPressed = jumpKey != KeyCode.None && Input.GetKeyDown(jumpKey);
             DashPressed = Input.GetKeyDown(dashKey);
             CameraRotate = (Input.GetKey(KeyCode.E) ? 1f : 0f) - (Input.GetKey(KeyCode.Q) ? 1f : 0f);
-            CameraZoom = Input.mouseScrollDelta.y;
             UsingPointer = true;
         }
 #endif

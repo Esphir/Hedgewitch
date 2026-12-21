@@ -132,7 +132,7 @@ namespace Hedgewitch.Run.EditorTools
             if (rig != null)
             {
                 SerializedObject view = new SerializedObject(rig);
-                view.FindProperty("orthographicSizeAtBaseDistance").floatValue = 5.5f;
+                view.FindProperty("orthographicSize").floatValue = 9.625f;
                 view.ApplyModifiedPropertiesWithoutUndo();
                 rig.transform.position = start;
                 Camera camera = rig.GetComponent<Camera>();

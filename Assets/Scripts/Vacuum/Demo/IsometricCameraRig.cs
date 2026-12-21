@@ -1,10 +1,11 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Hedgewitch.Vacuum.Demo
 {
     /// <summary>
     /// A fixed-angle isometric camera: holds a constant yaw and pitch, follows the target with
-    /// smoothing and never leans towards the mouse, and can be spun in 90 degree steps or zoomed.
+    /// smoothing and never leans towards the mouse, and can be spun in 90 degree steps. The view size is fixed.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
@@ -24,16 +25,14 @@ namespace Hedgewitch.Vacuum.Demo
         [Range(10f, 80f)] [SerializeField] private float pitch = 35f;
 
         [Header("Distance")]
-        [Min(1f)] [SerializeField] private float distance = 16f;
-        [Min(1f)] [SerializeField] private float minDistance = 7f;
-        [Min(1f)] [SerializeField] private float maxDistance = 28f;
-        [Min(0f)] [SerializeField] private float zoomSpeed = 3f;
+        [Min(1f)] [SerializeField] private float distance = 28f;
 
         [Header("Projection")]
         [SerializeField] private bool useOrthographic = true;
 
-        [Tooltip("Half the vertical view height when orthographic. Scales with zoom.")]
-        [Min(1f)] [SerializeField] private float orthographicSizeAtBaseDistance = 7.5f;
+        [Tooltip("Half the vertical view height when orthographic.")]
+        [FormerlySerializedAs("orthographicSizeAtBaseDistance")]
+        [Min(1f)] [SerializeField] private float orthographicSize = 13.125f;
 
         [Header("Feel")]
         [Min(0f)] [SerializeField] private float followSmoothTime = 0.12f;
@@ -50,7 +49,6 @@ namespace Hedgewitch.Vacuum.Demo
         private Vector3 followVelocity;
         private float currentYaw;
         private float desiredYaw;
-        private float baseDistance;
         private bool rotatePressed;
 
         public Vector3 PlanarForward
@@ -75,7 +73,6 @@ namespace Hedgewitch.Vacuum.Demo
             cameraComponent = GetComponent<Camera>();
             currentYaw = yaw;
             desiredYaw = yaw;
-            baseDistance = distance;
 
             if (input == null)
             {
@@ -150,12 +147,6 @@ namespace Hedgewitch.Vacuum.Demo
             {
                 rotatePressed = false;
             }
-
-            float zoom = input.CameraZoom;
-            if (Mathf.Abs(zoom) > 0.01f)
-            {
-                distance = Mathf.Clamp(distance - zoom * zoomSpeed, minDistance, maxDistance);
-            }
         }
 
         private void ApplyProjection()
@@ -168,8 +159,7 @@ namespace Hedgewitch.Vacuum.Demo
             cameraComponent.orthographic = useOrthographic;
             if (useOrthographic)
             {
-                cameraComponent.orthographicSize =
-                    orthographicSizeAtBaseDistance * (distance / Mathf.Max(0.01f, baseDistance));
+                cameraComponent.orthographicSize = orthographicSize;
             }
         }
     }

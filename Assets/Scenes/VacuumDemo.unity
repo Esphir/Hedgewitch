@@ -7689,12 +7689,9 @@ MonoBehaviour:
   focusHeight: 1.1
   yaw: 45
   pitch: 35
-  distance: 16
-  minDistance: 7
-  maxDistance: 28
-  zoomSpeed: 3
+  distance: 28
   useOrthographic: 1
-  orthographicSizeAtBaseDistance: 7.5
+  orthographicSize: 13.125
   followSmoothTime: 0.12
   rotationStep: 45
   rotationSmoothSpeed: 6
