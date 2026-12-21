@@ -412,6 +412,32 @@ namespace Hedgewitch.Run.Tests
         }
 
         [UnityTest]
+        public IEnumerator An_enemy_with_a_limit_never_has_more_than_that_in_a_wave_or_up_at_once()
+        {
+            BuildArena();
+            Rigidbody player = SpawnPlayer(new Vector3(0f, 1f, 0f));
+            WaveDirector director = MakeDirector();
+#if UNITY_EDITOR
+            // Budget for eight but only two may come, like the Clerk's limit of three
+            director.EditorSetPressure(3f, 0f, 8, 0, 0, 9, 5f, 10f, 12f);
+            director.EditorSetLimit(0, 2);
+#endif
+            yield return null;
+            yield return MoveTo(player, new Vector3(4f, 1f, 0f));
+            yield return WaitUntil(() => director.Wave == 1 && !director.IsSpawning, 4f);
+
+            int most = 0;
+            float end = Time.time + 1.5f;
+            while (Time.time < end)
+            {
+                most = Mathf.Max(most, director.AliveCount);
+                yield return null;
+            }
+
+            Assert.AreEqual(2, most, "the wave stops at the enemy's limit even with budget left");
+        }
+
+        [UnityTest]
         public IEnumerator Moor_enemies_appear_close_enough_to_be_on_screen()
         {
             BuildArena();

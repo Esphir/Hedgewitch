@@ -83,7 +83,7 @@ namespace Hedgewitch.Run.EditorTools
 
             director.EditorConfigure(generator, border, new List<WaveDirector.EnemyEntry>
             {
-                Entry("Clerk", "Assets/Prefabs/Enemies/Clerk.prefab", 2, 1, 1, 2f, MoorRoom.SpawnKind.Ranged),
+                Entry("Clerk", "Assets/Prefabs/Enemies/Clerk.prefab", 2, 1, 1, 2f, MoorRoom.SpawnKind.Ranged, 3),
                 Entry("Wolf Pack", "Assets/Prefabs/Enemies/Wolfman.prefab", 3, 1, 3, 1f, MoorRoom.SpawnKind.Swarm),
                 Entry("Bruiser", "Assets/Prefabs/Enemies/Bruiser.prefab", 4, 2, 1, 1f, MoorRoom.SpawnKind.Heavy)
             });
@@ -208,7 +208,7 @@ namespace Hedgewitch.Run.EditorTools
             }
         }
 
-        private static WaveDirector.EnemyEntry Entry(string name, string path, int cost, int fromMoor, int group, float weight, MoorRoom.SpawnKind spawnAt)
+        private static WaveDirector.EnemyEntry Entry(string name, string path, int cost, int fromMoor, int group, float weight, MoorRoom.SpawnKind spawnAt, int limit = 0)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (prefab == null)
@@ -216,7 +216,7 @@ namespace Hedgewitch.Run.EditorTools
                 Debug.LogWarning($"[Mist Moor] {path} is missing.");
             }
 
-            return new WaveDirector.EnemyEntry { name = name, prefab = prefab, cost = cost, fromMoor = fromMoor, groupSize = group, weight = weight, spawnAt = spawnAt };
+            return new WaveDirector.EnemyEntry { name = name, prefab = prefab, cost = cost, fromMoor = fromMoor, groupSize = group, weight = weight, spawnAt = spawnAt, limit = limit };
         }
     }
 }

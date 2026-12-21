@@ -880,6 +880,7 @@ MonoBehaviour:
     groupSize: 1
     weight: 2
     spawnAt: 0
+    limit: 3
   - name: Wolf Pack
     prefab: {fileID: 1161125866624364399, guid: 2bbff2cf8e9008641811f47a84305c1c, type: 3}
     cost: 3

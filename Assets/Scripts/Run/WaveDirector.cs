@@ -51,6 +51,9 @@ namespace Hedgewitch.Run
 
             [Tooltip("Which spawn markers it comes from in a handmade room.")]
             public MoorRoom.SpawnKind spawnAt = MoorRoom.SpawnKind.Any;
+
+            [Tooltip("Most of this enemy in one wave and up at once, such as 3 Clerks. 0 for no limit.")]
+            [Min(0)] public int limit;
         }
 
         [Serializable]
@@ -64,6 +67,7 @@ namespace Hedgewitch.Run
         {
             public Health Health;
             public Vector3 LastSeen;
+            public EnemyEntry Entry;
         }
 
         [Header("Moor")]
@@ -182,6 +186,7 @@ namespace Hedgewitch.Run
         private float nextWaveTime = -1f;
         private float arrivedAt;
         private int incoming;
+        private readonly Dictionary<EnemyEntry, int> incomingOf = new Dictionary<EnemyEntry, int>();
         private float nextFeedTime;
         private readonly List<EnemyEntry> pending = new List<EnemyEntry>();
         private Vector3 lastDeath;
@@ -255,6 +260,11 @@ namespace Hedgewitch.Run
             mistIn = 0.1f;
             mistOut = 0.1f;
             startAfter = 0f;
+        }
+
+        public void EditorSetLimit(int index, int most)
+        {
+            enemies[index].limit = most;
         }
 
         public void EditorSetPressure(float walkIn, float startSeconds, int budget, int perMoor, int perWave, int alive, float spawnNear, float spawnFar, float roomReach)
@@ -408,14 +418,17 @@ namespace Hedgewitch.Run
             usedMarkers.Clear();
             pending.Clear();
             int budget = BudgetFor(MoorRun.MoorNumber, wave);
+            Dictionary<EnemyEntry, int> inWave = new Dictionary<EnemyEntry, int>();
             while (budget > 0)
             {
-                EnemyEntry pick = Pick(budget);
+                EnemyEntry pick = Pick(budget, inWave);
                 if (pick == null)
                 {
                     break;
                 }
 
+                inWave.TryGetValue(pick, out int count);
+                inWave[pick] = count + pick.groupSize;
                 budget -= pick.cost;
                 waveSize += pick.groupSize;
                 pending.Add(pick);
@@ -433,25 +446,53 @@ namespace Hedgewitch.Run
         {
             while (pending.Count > 0 && Time.time >= nextFeedTime)
             {
-                EnemyEntry next = pending[0];
+                // First waiting group that fits under both caps, so a held back Clerk does not block the wolves
+                int index = pending.FindIndex(entry => !OverLimit(entry));
+                if (index < 0)
+                {
+                    return;
+                }
+
+                EnemyEntry next = pending[index];
                 int up = alive.Count + incoming;
                 if (up > 0 && up + next.groupSize > MaxAlive)
                 {
                     return;
                 }
 
-                pending.RemoveAt(0);
+                pending.RemoveAt(index);
                 StartCoroutine(SpawnGroup(next, room != null ? RoomSpawnPoint(next) : SpawnPoint()));
                 nextFeedTime = Time.time + trickleGap;
             }
         }
 
-        private EnemyEntry Pick(int budget)
+        // Whether one more group of this enemy would go over its own limit on how many are up at once
+        private bool OverLimit(EnemyEntry entry)
+        {
+            if (entry.limit <= 0)
+            {
+                return false;
+            }
+
+            int up = 0;
+            foreach (Tracked tracked in alive)
+            {
+                if (tracked.Entry == entry)
+                {
+                    up++;
+                }
+            }
+
+            incomingOf.TryGetValue(entry, out int coming);
+            return up + coming + entry.groupSize > entry.limit;
+        }
+
+        private EnemyEntry Pick(int budget, Dictionary<EnemyEntry, int> inWave)
         {
             float total = 0f;
             foreach (EnemyEntry entry in enemies)
             {
-                total += Usable(entry, budget) ? entry.weight : 0f;
+                total += Usable(entry, budget, inWave) ? entry.weight : 0f;
             }
 
             if (total <= 0f)
@@ -462,7 +503,7 @@ namespace Hedgewitch.Run
             float roll = Random.value * total;
             foreach (EnemyEntry entry in enemies)
             {
-                if (!Usable(entry, budget))
+                if (!Usable(entry, budget, inWave))
                 {
                     continue;
                 }
@@ -477,9 +518,15 @@ namespace Hedgewitch.Run
             return null;
         }
 
-        private static bool Usable(EnemyEntry entry, int budget)
+        private static bool Usable(EnemyEntry entry, int budget, Dictionary<EnemyEntry, int> inWave)
         {
-            return entry != null && entry.prefab != null && entry.weight > 0f && entry.cost <= budget && entry.fromMoor <= MoorRun.MoorNumber;
+            if (entry == null || entry.prefab == null || entry.weight <= 0f || entry.cost > budget || entry.fromMoor > MoorRun.MoorNumber)
+            {
+                return false;
+            }
+
+            inWave.TryGetValue(entry, out int count);
+            return entry.limit <= 0 || count + entry.groupSize <= entry.limit;
         }
 
         // A spot on the navmesh in a ring round the witch
@@ -565,6 +612,8 @@ namespace Hedgewitch.Run
         {
             spawning++;
             incoming += entry.groupSize;
+            incomingOf.TryGetValue(entry, out int coming);
+            incomingOf[entry] = coming + entry.groupSize;
             List<Vector3> spots = new List<Vector3>();
             List<GameObject> marks = new List<GameObject>();
             for (int i = 0; i < entry.groupSize; i++)
@@ -599,6 +648,7 @@ namespace Hedgewitch.Run
             }
 
             incoming -= entry.groupSize;
+            incomingOf[entry] -= entry.groupSize;
             spawning--;
         }
 
@@ -629,7 +679,7 @@ namespace Hedgewitch.Run
                 return;
             }
 
-            alive.Add(new Tracked { Health = health, LastSeen = spot });
+            alive.Add(new Tracked { Health = health, LastSeen = spot, Entry = entry });
         }
 
         private void FinishMoor()
