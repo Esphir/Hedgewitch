@@ -8,6 +8,9 @@ namespace AudioStudio
     {
         [LoopingSlot] [SerializeField] private SoundEvent titleTrack;
 
+        [Tooltip("Plays somewhere safe such as the cottage the run starts in.")]
+        [LoopingSlot] [SerializeField] private SoundEvent homeTrack;
+
         [Tooltip("Plays once when a level starts or restarts, then hands straight over to the explore music. Must not loop. Leave empty for no intro.")]
         [OptionalSlot] [SerializeField] private SoundEvent levelIntro;
 
@@ -18,6 +21,7 @@ namespace AudioStudio
         [LoopingSlot] [SerializeField] private SoundEvent levelFight;
 
         public SoundEvent TitleTrack => titleTrack;
+        public SoundEvent HomeTrack => homeTrack;
         public SoundEvent LevelExplore => levelExplore;
         public SoundEvent LevelFight => levelFight;
         public SoundEvent LevelIntro => levelIntro;

@@ -116,9 +116,9 @@ namespace Hedgewitch.Combat.Tests
         }
 
         [UnityTest]
-        public IEnumerator MusketDashIsAQuickRegularRoll()
+        public IEnumerator GlovesDashIsAQuickRegularRoll()
         {
-            Assert.IsTrue(inventory.Equip(inventory.GetWeapon<MusketWeapon>().Slot));
+            Assert.IsTrue(inventory.Equip(inventory.GetWeapon<GlovesItem>().Slot));
             yield return null;
 
             float startZ = player.transform.position.z;
@@ -160,7 +160,7 @@ namespace Hedgewitch.Combat.Tests
         [UnityTest]
         public IEnumerator DashSlipsThroughEnemiesWithoutShovingThem()
         {
-            Assert.IsTrue(inventory.Equip(inventory.GetWeapon<MusketWeapon>().Slot));
+            Assert.IsTrue(inventory.Equip(inventory.GetWeapon<GlovesItem>().Slot));
             Collider enemy = SpawnEnemy(2f);
             yield return new WaitForSeconds(0.2f);
             Vector3 start = enemy.transform.position;
@@ -177,7 +177,7 @@ namespace Hedgewitch.Combat.Tests
         [UnityTest]
         public IEnumerator EndingADashInsideAnEnemyDoesNotPopItAway()
         {
-            Assert.IsTrue(inventory.Equip(inventory.GetWeapon<MusketWeapon>().Slot));
+            Assert.IsTrue(inventory.Equip(inventory.GetWeapon<GlovesItem>().Slot));
             Collider enemy = SpawnEnemy(dash.MoveFor(DashStyle.Regular).distance);
             yield return new WaitForSeconds(0.2f);
             Vector3 start = enemy.transform.position;

@@ -7,7 +7,9 @@
         "Hedgewitch.Moors",
         "Unity.AI.Navigation",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "AudioStudio",
+        "Hedgewitch.Vacuum"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -534,7 +534,7 @@ namespace AudioStudio.EditorTools
         // The music manager lives on the AudioSystem prefab so these edit the prefab and the running copy while playing
         private void DrawMusic()
         {
-            Heading("Music", "How the level music moves between explore and fight tracks. The tracks themselves are picked on the Sounds tab.");
+            Heading("Music", "How the level music moves between explore and fight tracks. The tracks themselves, including the Home track for the cottage, are picked on the Sounds tab.");
             GameObject system = AssetDatabase.LoadAssetAtPath<GameObject>(AudioStudioPaths.SystemPrefabPath);
             MusicManager music = system != null ? system.GetComponent<MusicManager>() : null;
             if (music == null)
@@ -565,7 +565,7 @@ namespace AudioStudio.EditorTools
             {
                 EditorGUILayout.Space();
                 MusicManager live = MusicManager.Instance;
-                string now = live.IntroPlaying ? "Level intro" : live.InFight ? "Fight" : "Explore";
+                string now = live.State == MusicState.Home ? "Home" : live.State == MusicState.Title ? "Title" : live.IntroPlaying ? "Level intro" : live.InFight ? "Fight" : "Explore";
                 EditorGUILayout.LabelField("Playing now", now);
                 Repaint();
             }

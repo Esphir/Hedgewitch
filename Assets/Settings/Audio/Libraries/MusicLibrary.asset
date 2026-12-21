@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hedgewitch.Audio::Hedgewitch.Audio.MusicLibrary
   extraSounds: []
   titleTrack: {fileID: 11400000, guid: b8640d4afcae8ed4392d1dfbde0a0a26, type: 2}
+  homeTrack: {fileID: 11400000, guid: ee6aa3ace07a44845bbf4495dd56c722, type: 2}
   levelIntro: {fileID: 11400000, guid: 0f03a6639a0412a4c865d9af54ddb946, type: 2}
   levelExplore: {fileID: 11400000, guid: d0665cc678646974089c0e95f21d79f8, type: 2}
   levelFight: {fileID: 11400000, guid: ca5ac26fb827f6f42bbc355e0d393bc5, type: 2}

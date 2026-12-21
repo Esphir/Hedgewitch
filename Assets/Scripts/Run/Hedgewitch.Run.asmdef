@@ -4,7 +4,9 @@
     "references": [
         "Hedgewitch.Combat",
         "Hedgewitch.Moors",
-        "Hedgewitch.Vacuum"
+        "Hedgewitch.Vacuum",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

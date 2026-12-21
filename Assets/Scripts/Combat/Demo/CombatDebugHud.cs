@@ -59,9 +59,8 @@ namespace Hedgewitch.Combat.Demo
             if (showControls)
             {
                 builder.AppendLine();
-                builder.AppendLine("1 broom · 2 musket · 3 gloves (LB/RB cycle)");
+                builder.AppendLine("1 broom · 2 gloves");
                 builder.AppendLine("Broom: LMB sweep · RMB stab · hold LMB to spin");
-                builder.AppendLine("Musket: LMB fire");
             }
 
             GUILayout.BeginArea(new Rect(panelPosition.x, panelPosition.y, 400f, 170f), GUIContent.none, boxStyle);

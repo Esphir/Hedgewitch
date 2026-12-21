@@ -1,4 +1,4 @@
-// Crossfades title explore and fight music, moves to fight while an enemy is near and plays a one time level intro
+// Crossfades title home explore and fight music, moves to fight while an enemy is near and plays a one time level intro
 using UnityEngine;
 
 namespace AudioStudio
@@ -7,7 +7,10 @@ namespace AudioStudio
     {
         None,
         Title,
-        Level
+        Level,
+
+        // Somewhere safe such as the cottage at the start of a run
+        Home
     }
 
     [DisallowMultipleComponent]
@@ -130,6 +133,11 @@ namespace AudioStudio
                 case MusicState.Title:
                     inFight = false;
                     CrossfadeTo(library != null ? library.TitleTrack : null, false);
+                    break;
+
+                case MusicState.Home:
+                    inFight = false;
+                    CrossfadeTo(library != null ? library.HomeTrack : null, false);
                     break;
 
                 case MusicState.Level:

@@ -47,7 +47,7 @@ namespace Hedgewitch.Combat.Tests
             reaction = player.GetComponent<HitReaction>();
             walker = player.GetComponent<IsometricPlayerController>();
             WeaponInventory inventory = player.GetComponent<WeaponInventory>();
-            inventory.Equip(inventory.GetWeapon<MusketWeapon>().Slot);
+            inventory.Equip(inventory.GetWeapon<GlovesItem>().Slot);
 
             yield return null;
             yield return new WaitForFixedUpdate();

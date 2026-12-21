@@ -90,6 +90,12 @@ namespace Hedgewitch.Run.EditorTools
 
             if (roomsFrom > 0)
             {
+                // The moor lessons belong to MoorTest only, the rooms run its waves
+                foreach (MoorTutorial lessons in Object.FindObjectsByType<MoorTutorial>(FindObjectsInactive.Include))
+                {
+                    Object.DestroyImmediate(lessons.gameObject);
+                }
+
                 MoorRoomBuilder.BuildAll();
                 director.EditorSetRooms(new List<MoorRoom>
                 {

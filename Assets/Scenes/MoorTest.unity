@@ -555,9 +555,7 @@ MonoBehaviour:
   followSmoothTime: 0.12
   rotationStep: 45
   rotationSmoothSpeed: 6
-  aimLeadDistance: 1.2
   input: {fileID: 0}
-  aim: {fileID: 0}
 --- !u!81 &958130349
 AudioListener:
   m_ObjectHideFlags: 0
@@ -756,6 +754,60 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2084409909}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1541362925
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1541362927}
+  - component: {fileID: 1541362926}
+  m_Layer: 0
+  m_Name: Moor Tutorial
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1541362926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1541362925}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5048b81e55b8cd4892aa0f262cc4029, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hedgewitch.Run::Hedgewitch.Run.MoorTutorial
+  wolfPrefab: {fileID: 1161125866624364399, guid: 2bbff2cf8e9008641811f47a84305c1c, type: 3}
+  clerkPrefab: {fileID: 8457702051334439452, guid: 6e2f9a1ee07eba24b8f74127dcc17e9c, type: 3}
+  roomsScene: MoorRooms
+  dashesNeeded: 2
+  spawnDistance: {x: 7, y: 10}
+  finalWolves: 2
+  finalClerks: 1
+  pathWidth: 7
+  pathColour: {r: 0.75, g: 0.85, b: 1, a: 1}
+  startDelay: 1
+--- !u!4 &1541362927
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1541362925}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1675852189
 GameObject:
   m_ObjectHideFlags: 0
@@ -820,6 +872,9 @@ MonoBehaviour:
   border: {fileID: 1915351299}
   playerTag: Player
   startDistance: 14
+  startAfter: 2.5
+  rooms: []
+  roomsFrom: 2
   enemies:
   - name: Clerk
     prefab: {fileID: 8457702051334439452, guid: 6e2f9a1ee07eba24b8f74127dcc17e9c, type: 3}
@@ -827,18 +882,21 @@ MonoBehaviour:
     fromMoor: 1
     groupSize: 1
     weight: 2
+    spawnAt: 0
   - name: Wolf Pack
     prefab: {fileID: 1161125866624364399, guid: 2bbff2cf8e9008641811f47a84305c1c, type: 3}
     cost: 3
     fromMoor: 1
     groupSize: 3
     weight: 1
+    spawnAt: 0
   - name: Bruiser
     prefab: {fileID: 8472691916994680960, guid: 8a8add3995e5cc548a8ac9b6604ac0fd, type: 3}
     cost: 4
     fromMoor: 2
     groupSize: 1
     weight: 1
+    spawnAt: 0
   firstMoorWaves: 2
   moorsPerExtraWave: 2
   maxWaves: 4
@@ -847,8 +905,14 @@ MonoBehaviour:
   budgetPerWave: 1
   nextWaveWhenLeft: 0.25
   waveGap: 1.5
+  maxAlive: 6
+  maxAlivePerMoor: 0.5
+  maxAliveLimit: 9
+  trickleGap: 0.35
   spawnMinDistance: 9
   spawnMaxDistance: 15
+  roomSpawnClearance: 6
+  roomSpawnReach: 12
   groupSpread: 2.5
   spawnWarning: 0.8
   rewards:
@@ -1007,6 +1071,10 @@ MonoBehaviour:
   tintFogAndSky: 1
   pathWidth: 7
   openPathMist: 0.2
+  trailBrightness: 0.5
+  trailReach: 1
+  glowIntensity: 3.5
+  pulseTime: 2.4
 --- !u!1 &2027513444
 GameObject:
   m_ObjectHideFlags: 0
@@ -1232,3 +1300,4 @@ SceneRoots:
   - {fileID: 2053301036}
   - {fileID: 2027513446}
   - {fileID: 1813007044}
+  - {fileID: 1541362927}

@@ -121,6 +121,9 @@ namespace Hedgewitch.Audio.Hooks.Tests
             MusketWeapon musket = Object.FindAnyObjectByType<MusketWeapon>(FindObjectsInactive.Include);
             Assert.AreEqual(0, recorder.Count("Broom_Equip"), "opening equip should stay silent");
 
+            // The musket is off the belt for now so it goes back on to keep its sounds covered
+            musket.gameObject.SetActive(true);
+            inventory.AddWeapon(musket);
             Assert.IsTrue(inventory.Equip(WeaponSlot.Ranged));
             Assert.AreEqual(1, recorder.Count("Gun_Equip"));
 

@@ -28,6 +28,7 @@ namespace Hedgewitch.Combat
         [Tooltip("A component implementing ICombatMotor.")]
         [SerializeField] private MonoBehaviour motorSource;
 
+        private readonly HashSet<Weapon> locked = new HashSet<Weapon>();
         private int currentIndex = -1;
         private int handIndex = -1;
         private int pendingIndex = -1;
@@ -229,10 +230,10 @@ namespace Hedgewitch.Combat
             }
         }
 
-        // Returns false if the slot is empty
+        // Returns false if the slot is empty or its weapon has not been found yet
         public bool Equip(int index)
         {
-            if (index < 0 || index >= weapons.Count || weapons[index] == null)
+            if (index < 0 || index >= weapons.Count || weapons[index] == null || locked.Contains(weapons[index]))
             {
                 return false;
             }
@@ -296,13 +297,34 @@ namespace Hedgewitch.Combat
             for (int i = 1; i <= weapons.Count; i++)
             {
                 int index = ((start + step * i) % weapons.Count + weapons.Count) % weapons.Count;
-                if (weapons[index] != null)
+                if (weapons[index] != null && Equip(index))
                 {
-                    Equip(index);
                     return;
                 }
             }
         }
+
+        // Keeps a weapon on the belt but out of reach until it is found, such as the broom in the cottage
+        public void Lock(Weapon weapon)
+        {
+            if (weapon == null)
+            {
+                return;
+            }
+
+            locked.Add(weapon);
+            if (Current == weapon)
+            {
+                Unequip();
+            }
+        }
+
+        public void Unlock(Weapon weapon)
+        {
+            locked.Remove(weapon);
+        }
+
+        public bool IsLocked(Weapon weapon) => weapon != null && locked.Contains(weapon);
 
         public T GetWeapon<T>() where T : Weapon
         {

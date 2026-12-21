@@ -665,15 +665,16 @@ namespace Hedgewitch.Combat.Tests
 
 #if UNITY_EDITOR
         [Test]
-        public void The_player_belt_is_broom_musket_then_gloves()
+        public void The_player_belt_is_the_broom_then_the_gloves()
         {
             GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Player/Player.prefab");
             Assert.IsNotNull(prefab);
             WeaponInventory belt = prefab.GetComponent<WeaponInventory>();
-            Assert.AreEqual(3, belt.Weapons.Count);
+            Assert.AreEqual(2, belt.Weapons.Count, "the musket is cut for now");
             Assert.IsInstanceOf<BroomWeapon>(belt.Weapons[0]);
-            Assert.IsInstanceOf<MusketWeapon>(belt.Weapons[1]);
-            Assert.IsInstanceOf<GlovesItem>(belt.Weapons[2], "the gloves take the vacuum's place");
+            Assert.IsInstanceOf<GlovesItem>(belt.Weapons[1], "the gloves take the vacuum's place");
+            MusketWeapon musket = prefab.GetComponentInChildren<MusketWeapon>(true);
+            Assert.IsTrue(musket == null || !musket.gameObject.activeSelf, "the musket stays off the witch");
 
             VacuumWeapon vacuum = prefab.GetComponentInChildren<VacuumWeapon>(true);
             Assert.IsTrue(vacuum == null || !vacuum.gameObject.activeSelf, "the vacuum is on the back burner");

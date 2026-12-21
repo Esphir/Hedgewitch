@@ -61,6 +61,7 @@ namespace AudioStudio.EditorTools
         private static readonly (string field, SoundEventSpec spec)[] MusicSlots =
         {
             ("titleTrack", new SoundEventSpec("Music_Title", "Music", 0f, 1, 0f, true)),
+            ("homeTrack", new SoundEventSpec("Music_Home", "Music", 0f, 1, 0f, true)),
             ("levelIntro", new SoundEventSpec("Music_LevelIntro", "Music", 0f, 1, 0f, false)),
             ("levelExplore", new SoundEventSpec("Music_LevelExplore", "Music", 0f, 1, 0f, true)),
             ("levelFight", new SoundEventSpec("Music_LevelFight", "Music", 0f, 1, 0f, true))
@@ -78,6 +79,14 @@ namespace AudioStudio.EditorTools
             AudioEffectsSetup.EnsureAll(mixer);
             AssetDatabase.SaveAssets();
             Debug.Log("[Audio] Audio Studio is set up.");
+        }
+
+        // Adds any missing music events such as a new track slot and leaves the rest alone
+        public static MusicLibrary EnsureMusicLibrary()
+        {
+            MusicLibrary library = (MusicLibrary)EnsureLibrary(typeof(MusicLibrary), "MusicLibrary", MusicSlots, EnsureMixer());
+            AssetDatabase.SaveAssets();
+            return library;
         }
 
         public static T LoadLibrary<T>(string assetName) where T : SfxLibrary

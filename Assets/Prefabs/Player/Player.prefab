@@ -10294,7 +10294,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hedgewitch.Combat::Hedgewitch.Combat.WeaponInventory
   weapons:
   - {fileID: 2445730250823739658}
-  - {fileID: 3876874191990688526}
   - {fileID: 172049880394522485}
   startingSlot: 0
   switchBuffer: 0.3
@@ -10377,8 +10376,15 @@ MonoBehaviour:
   body: {fileID: 4830917291112295445}
   knockbackResistance: 0
   staggerMultiplier: 1
+  staggerImmunity: 0
   disableWhileStaggered:
   - {fileID: 551124072370029129}
+  wallSlams: 1
+  slamDamage: 10
+  slamSpeed: 3
+  slamStagger: 0.4
+  slamWindow: 0.6
+  playerTag: Player
   flashColor: {r: 1, g: 0.95, b: 0.85, a: 1}
   flashDuration: 0.09
   flashRenderers: []
@@ -10409,6 +10415,7 @@ MonoBehaviour:
   invulnerableTime: 0.2
   cooldown: 0.3
   inputBufferTime: 0.15
+  passThroughEnemies: 1
 --- !u!114 &4398826847327977088
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10655,6 +10662,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Musket
       objectReference: {fileID: 0}
+    - target: {fileID: 2291606310649409149, guid: 4e9078bb5d2333d408404aa1b9d9d8a8, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -10665,17 +10676,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1790827254636972506, guid: 4e9078bb5d2333d408404aa1b9d9d8a8, type: 3}
   m_PrefabInstance: {fileID: 2239263473906940964}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &3876874191990688526 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 3088935851670304554, guid: 4e9078bb5d2333d408404aa1b9d9d8a8, type: 3}
-  m_PrefabInstance: {fileID: 2239263473906940964}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6bf44a2355a664344a7a7d2549de4c60, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Hedgewitch.Combat::Hedgewitch.Combat.MusketWeapon
 --- !u!1001 &7902423773678454884
 PrefabInstance:
   m_ObjectHideFlags: 0

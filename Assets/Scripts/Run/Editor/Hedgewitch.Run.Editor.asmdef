@@ -6,7 +6,10 @@
         "Hedgewitch.Moors",
         "Hedgewitch.Combat",
         "Unity.ProBuilder",
-        "Unity.AI.Navigation"
+        "Unity.AI.Navigation",
+        "Hedgewitch.Vacuum",
+        "AudioStudio",
+        "AudioStudio.Editor"
     ],
     "includePlatforms": [
         "Editor"
