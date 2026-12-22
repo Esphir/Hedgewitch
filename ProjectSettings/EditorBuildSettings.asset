@@ -20,4 +20,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/AIHazardTest.unity
     guid: 787e8b561c297a0469926ca818ad097c
+  - enabled: 1
+    path: Assets/RitualGridDemoGenerated/MoorTestForGrid.unity
+    guid: ff76791a0573ea64d81bd3e0160bedd0
+  - enabled: 1
+    path: Assets/RitualGridDemoGenerated/Scenes/RitualDemo_Grid.unity
+    guid: 150130a773827bf43a14d963907a82b8
   m_configObjects: {}

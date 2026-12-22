@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02d1a7f2e366cf948af485bc6883b8b3, type: 3}
+  m_Name: LightningTestProjectile
+  m_EditorClassIdentifier: Assembly-CSharp::RitualGridSystem.ProjectileDefinition
+  displayName: Lightning
+  prefab: {fileID: 7687678887864108652, guid: fa3f775d057be934088707d334805348, type: 3}
+  damage: 6
+  speed: 12
+  manaCost: 3
+  castDelay: 0.4

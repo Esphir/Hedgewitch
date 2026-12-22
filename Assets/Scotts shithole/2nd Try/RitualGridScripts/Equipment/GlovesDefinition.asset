@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 040720e5a9efb834088bd3a4c439f8fc, type: 3}
+  m_Name: GlovesDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::RitualGridSystem.EquipmentDefinition
+  displayName: Default Gloves
+  kind: 3
+  baseStats:
+    damagePercent: 0
+    projectileSpeedPercent: 0
+    attackSpeedPercent: 0
+    manaCostReductionPercent: 0
+    criticalChance: 0
+    criticalMultiplier: 2
+    useDamageFalloff: 0
+    falloffStart: 15
+    falloffEnd: 30
+    minimumDamageFraction: 0.1
+  scaling:
+    damagePercent: 1
+    projectileSpeedPercent: 0
+    attackSpeedPercent: 0
+    manaCostReductionPercent: 0
+    criticalChance: 0
+    rangePercent: 0
+  passiveBonuses:
+  - description: Gloves Passive
+    availability: 0
+    requiresCompletedRow: 1
+    strengthPercentPerOffence: 0
+    bonusHealth: 0
+    maximumHealthPercent: 100
+    healthRegeneration: 0
+    manaRegeneration: 0
+    targetEquipment: 0
+    damagePercent: 0
+    projectileSpeedPercent: 0
+    attackSpeedPercent: 0
+    criticalChance: 0
+  completionDescription: Completed equipment gloves row
+  completionOffenceBonus: 0
+  activeAvailability: 1
+  activeRequiresCompletedRow: 0
+  normalAbility:
+    bonusHealth: 0
+    healthRegeneration: 0
+    manaRegeneration: 0
+    cooldown: 3
+    manaCost: 0
+    damage: 0
+    radius: 0
+    duration: 0
+    projectileSpeed: 0
+    dashDistance: 0
+    dashDuration: 0
+    teleport: 0
+    invulnerabilityDuration: 0
+  completedAbility:
+    bonusHealth: 0
+    healthRegeneration: 0
+    manaRegeneration: 0
+    cooldown: 2
+    manaCost: 0
+    damage: 0
+    radius: 0
+    duration: 0
+    projectileSpeed: 0
+    dashDistance: 0
+    dashDuration: 0
+    teleport: 0
+    invulnerabilityDuration: 0
+  abilityScaling:
+    bonusHealth: 0
+    healthRegeneration: 0
+    manaRegeneration: 0
+    manaCost: 0
+    cooldown: 0
+    damage: 0
+    radius: 0
+    duration: 0
+    projectileSpeed: 0
+    dashDistance: 0
+    dashDuration: 0
+    invulnerabilityDuration: 0
+    minimumCooldown: 0.1
+    maximumInvulnerability: 1

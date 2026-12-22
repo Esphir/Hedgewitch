@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d2d72a8457ea9c4e81cdb1b2c395fbb, type: 3}
+  m_Name: DemoInvestmentSettings
+  m_EditorClassIdentifier: Assembly-CSharp::RitualGridSystem.GridInvestmentSettings
+  offence:
+    bands:
+    - pointsInBand: 20
+      powerPerPoint: 1
+    - pointsInBand: 20
+      powerPerPoint: 0.5
+    powerPerPointAfterBands: 0.25
+    maximumPower: 100
+  rite:
+    bands:
+    - pointsInBand: 20
+      powerPerPoint: 1
+    - pointsInBand: 20
+      powerPerPoint: 0.5
+    powerPerPointAfterBands: 0.25
+    maximumPower: 100
+  neutral:
+    bands:
+    - pointsInBand: 20
+      powerPerPoint: 1
+    - pointsInBand: 20
+      powerPerPoint: 0.5
+    powerPerPointAfterBands: 0.25
+    maximumPower: 100
+  firstBandBonusPerNeutral: 0.1
+  capBonusPerNeutral: 0.05
+  toleranceBonusPerNeutral: 0.05
+  equipmentRows: 010000000200000003000000

@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0864af2427642b6a3f52c7eb43f43dd, type: 3}
+  m_Name: DemoSettings
+  m_EditorClassIdentifier: Assembly-CSharp::RitualGridSystem.RitualDemoSettings
+  palette:
+  - item: {fileID: 11400000, guid: b1a1353add0ad0843bb6312a1207bbc0, type: 2}
+    description: Orange orb. 12 base damage, medium speed.
+  - item: {fileID: 11400000, guid: 8617aa9829c106f4e9bca7f8b2b3c980, type: 2}
+    description: Large blue orb. 24 base damage, slower shots.
+  - item: {fileID: 11400000, guid: c03bdeaff1f164948940be1c225ad467, type: 2}
+    description: Fast yellow bolt. 7 base damage, quick shots.
+  - item: {fileID: 11400000, guid: 1f034fb18d1a1314787a317f9ff2efaf, type: 2}
+    description: 2x damage in this weapon row. Copies multiply.
+  - item: {fileID: 11400000, guid: 710bc233b41229a48adb2025152d52eb, type: 2}
+    description: Half the delay in BOTH weapons. Works in any row.
+  - item: {fileID: 11400000, guid: f44bf9e3227fa8942a0d10bccf36e9b2, type: 2}
+    description: Groups the next TWO spell items in this row. Put it before them.
+  - item: {fileID: 11400000, guid: 15208b76ce410024496ac35297a9b9e3, type: 2}
+    description: 1.25x damage in BOTH weapons. Works in any row.
+  - item: {fileID: 11400000, guid: 1d886d9c532b5d34b92df0bce6a969f1, type: 2}
+    description: '+20% move speed per copy, anywhere. Demo cap: 2.5x.'
+  bootsItem: {fileID: 11400000, guid: 1d886d9c532b5d34b92df0bce6a969f1, type: 2}
+  movementBonusPerBoots: 0.2
+  maximumMovementMultiplier: 2.5
+  investmentSettings: {fileID: 11400000, guid: 1e4c06aa5ffeecc4c9305e48ef6365b7, type: 2}
+  floorMaterial: {fileID: 2100000, guid: cbdcb250d4544ed47be4ec1cb79d0850, type: 2}
+  wallMaterial: {fileID: 2100000, guid: b48d47e417858ae42884428eaebcd42a, type: 2}
+  playerMaterial: {fileID: 2100000, guid: 99bff18bf35b4554eab9b35c76523cfb, type: 2}
+  targetMaterial: {fileID: 2100000, guid: 035ed79fbe5ed684aafa4150f81f3e0d, type: 2}
+  gridScenePath: Assets/RitualGridDemoGenerated/Scenes/RitualDemo_Grid.unity
+  combatScenePath: Assets/RitualGridDemoGenerated/MoorTestForGrid.unity
