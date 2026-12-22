@@ -19,10 +19,6 @@ namespace RitualGridSystem
         public float movementBonusPerBoots = 0.2f;
         public float maximumMovementMultiplier = 2.5f;
         public GridInvestmentSettings investmentSettings;
-        public Material floorMaterial;
-        public Material wallMaterial;
-        public Material playerMaterial;
-        public Material targetMaterial;
         public string gridScenePath = "RitualDemo_Grid";
         public string combatScenePath = "RitualDemo_Combat";
     }
