@@ -13,8 +13,6 @@ namespace RitualGridSystem
         [Tooltip("Alternative for a health method taking int damage. Do not wire both to the same health.")]
         public UnityEvent<int> damageAsInt = new UnityEvent<int>();
 
-        public UnityEvent<DamageResult> damageToTake = new UnityEvent<DamageResult>();
-
         public void TakeDamage(float amount)
         {
             if (amount <= 0f) return;

@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 8709384951798683265}
   - component: {fileID: 3241958414358265672}
   - component: {fileID: 2207204500907354033}
+  - component: {fileID: 2707802649731067845}
   m_Layer: 0
   m_Name: WolfmanforRitual
   m_TagString: Untagged
@@ -236,10 +237,10 @@ MonoBehaviour:
   damageAsFloat:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 3207985147227585093}
-        m_TargetAssemblyTypeName: Hedgewitch.Combat.Health, Hedgewitch.Combat
-        m_MethodName: GrantInvulnerability
-        m_Mode: 4
+      - m_Target: {fileID: 2707802649731067845}
+        m_TargetAssemblyTypeName: RitualGridSystem.RitualDemoTeamDamageLink, Assembly-CSharp
+        m_MethodName: ReceiveDamage
+        m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
@@ -251,6 +252,22 @@ MonoBehaviour:
   damageAsInt:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &2707802649731067845
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1161125866624364399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b739db782d8df724f8a05e2fc8f1ea3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RitualGridSystem.RitualDemoTeamDamageLink
+  health: {fileID: 3207985147227585093}
+  tags: 2
+  damageSource: {fileID: 7687678887864108652, guid: fa3f775d057be934088707d334805348, type: 3}
+  weapon: {fileID: 7687678887864108652, guid: fa3f775d057be934088707d334805348, type: 3}
 --- !u!1 &1412495127366373027
 GameObject:
   m_ObjectHideFlags: 0

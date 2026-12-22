@@ -121,8 +121,6 @@ namespace RitualGridSystem
             // Save a small combat scene that creates the visible test arena on Play.
             Scene arena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             SceneManager.SetActiveScene(arena);
-            var bootstrap = new GameObject("Ritual Demo Arena").AddComponent<RitualDemoArena>();
-            bootstrap.settings = settings;
             EditorSceneManager.SaveScene(arena, arenaPath);
             EditorSceneManager.CloseScene(arena, true);
             SceneManager.SetActiveScene(gridScene);
