@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Fire Spell
   m_EditorClassIdentifier: Assembly-CSharp::RitualGridSystem.ProjectileEffect
   requiredEquipment: 0
-  projectile: {fileID: 0}
+  projectile: {fileID: 11400000, guid: 3a127b1cada3152479f9a3cf2e6dd763, type: 2}
   count: 1

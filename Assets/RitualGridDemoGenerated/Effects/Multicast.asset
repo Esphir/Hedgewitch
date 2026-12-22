@@ -15,7 +15,7 @@ MonoBehaviour:
   requiredEquipment: 0
   drawCount: 2
   targeting:
-    area: 1
-    forwardCells: 2
+    area: 0
+    forwardCells: 4
     rowOffset: 0
     columnOffset: 0

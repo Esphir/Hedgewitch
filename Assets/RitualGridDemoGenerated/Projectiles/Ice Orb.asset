@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Ice Orb
   m_EditorClassIdentifier: Assembly-CSharp::RitualGridSystem.ProjectileDefinition
   displayName: Projectile
-  prefab: {fileID: 0}
+  prefab: {fileID: 2552383140008647285, guid: e13b95f229cefeb4babcd2ab571e119e, type: 3}
   damage: 10
   speed: 8
   manaCost: 2

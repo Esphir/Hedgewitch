@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Ice Spell
   m_EditorClassIdentifier: Assembly-CSharp::RitualGridSystem.ProjectileEffect
   requiredEquipment: 0
-  projectile: {fileID: 0}
+  projectile: {fileID: 11400000, guid: a149f7e6a15ac664dba071972ce3cd15, type: 2}
   count: 1

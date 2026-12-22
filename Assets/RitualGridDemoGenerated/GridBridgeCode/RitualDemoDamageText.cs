@@ -8,9 +8,17 @@ namespace RitualGridSystem
         private void Update()
         {
             transform.position += Vector3.up * Time.deltaTime;
-            if (Camera.main != null) transform.rotation = Camera.main.transform.rotation;
-            timeLeft -= Time.deltaTime;
-            if (timeLeft <= 0f) Destroy(gameObject);
+
+            if (Camera.main != null)
+            {
+                transform.rotation = Camera.main.transform.rotation;
+                timeLeft -= Time.deltaTime;
+            }
+
+            if (timeLeft <= 0f)
+            {
+                Destroy(gameObject);
+            }
         }
 
         public static void Show(Vector3 position, float damage)
